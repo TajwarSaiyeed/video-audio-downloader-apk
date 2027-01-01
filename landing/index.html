@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VidSave — Offline Video &amp; Audio Downloader APK</title>
     <meta
       name="description"
-      content="Open-source Android APK powered by on-device yt-dlp, FFmpeg, and a native Rust JNI core. Save compact offline videos and crisp audio from 1,000+ sites with zero servers and zero ads."
+      content="Open-source Android APK by Tajwar Saiyeed Abid powered by on-device yt-dlp, FFmpeg, and a native Rust JNI core. Save compact offline videos and crisp audio with zero tracking."
     />
-    <meta name="theme-color" content="#07110B" />
+    <meta name="author" content="Tajwar Saiyeed Abid" />
+    <meta name="theme-color" content="#0B0E0D" />
     <meta property="og:title" content="VidSave — Offline Video &amp; Audio Downloader APK" />
     <meta
       property="og:description"
@@ -17,16 +18,23 @@
     <meta property="og:image" content="/assets/og-banner.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link
+      rel="preload"
+      href="/assets/fonts/Bornomala-Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <!-- Navigation -->
+    <!-- Sticky Layered Glass Navigation -->
     <header class="site-header">
       <div class="container header-inner">
         <a href="#top" class="brand" aria-label="VidSave home">
@@ -35,8 +43,8 @@
             <img
               src="/assets/logo.png"
               alt="VidSave logo"
-              width="36"
-              height="36"
+              width="32"
+              height="32"
               fetchpriority="high"
               class="brand-logo"
             />
@@ -45,43 +53,59 @@
         </a>
 
         <nav class="nav-links" aria-label="Primary">
-          <a href="#architecture">Architecture</a>
-          <a href="#presets">Offline sizes</a>
-          <a href="#install">Install APK</a>
-          <a
-            href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
+          <a href="#architecture" data-i18n="nav.architecture">Architecture</a>
+          <a href="#presets" data-i18n="nav.presets">Offline sizes</a>
+          <a href="#install" data-i18n="nav.install">Install APK</a>
+          <a href="#creator" data-i18n="nav.creator">Author</a>
         </nav>
 
-        <a
-          class="header-cta js-apk-link"
-          href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk"
-        >
-          Download APK
-        </a>
+        <div class="header-right">
+          <div class="lang-switch" role="group" aria-label="Language selector">
+            <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">
+              EN
+            </button>
+            <button
+              type="button"
+              class="lang-btn lang-bn"
+              data-lang="bn"
+              aria-pressed="false"
+            >
+              বাংলা
+            </button>
+            <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हि</button>
+            <button type="button" class="lang-btn" data-lang="ar" aria-pressed="false">ع</button>
+          </div>
+
+          <a
+            class="header-cta js-apk-link"
+            href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk"
+            data-i18n="nav.downloadCta"
+          >
+            Download APK
+          </a>
+        </div>
       </div>
     </header>
 
-    <!-- Full-Bleed Low-Key Hero -->
     <main id="top">
+      <!-- BAND 1: Full-Bleed Low-Key Hero with Dual-Tone Ambient Light & Actual VidSave App UI -->
       <section class="hero">
-        <div class="hero-ambient" aria-hidden="true"></div>
+        <div class="ambient-key" aria-hidden="true"></div>
+        <div class="ambient-rim" aria-hidden="true"></div>
         <div class="hero-vignette" aria-hidden="true"></div>
-        <div class="hero-monument" aria-hidden="true">OFFLINE</div>
+        <div class="hero-monument" aria-hidden="true" id="heroMonument">OFFLINE</div>
 
-        <div class="container hero-grid">
+        <div class="container hero-layout">
+          <!-- Editorial Copy & Primary Action Banner -->
           <div class="hero-copy">
-            <p class="eyebrow">Open-source Android APK · Zero backend</p>
-            <h1>Save compact videos &amp; audio for true offline playback.</h1>
-            <p class="hero-lead">
-              Built with on-device <strong>yt-dlp</strong>, bundled <strong>FFmpeg</strong>, and a
-              native <strong>Rust JNI</strong> core. Paste any link or tap
-              <em>Share → VidSave</em> to store lightweight H.264 MP4s and crisp MP3/M4A tracks
-              directly on your phone.
+            <p class="eyebrow" data-i18n="hero.eyebrow">
+              Free &amp; Open-Source Android APK · Zero Tracking
+            </p>
+            <h1 data-i18n="hero.title">Save compact video &amp; audio for true offline playback.</h1>
+            <p class="hero-lead" data-i18n="hero.lead">
+              Runs 100% on-device with bundled yt-dlp, FFmpeg, and a native Rust JNI core. Paste
+              any link or tap Share → VidSave to save lightweight H.264 MP4s and crisp MP3/M4A
+              audio — zero ads, zero servers.
             </p>
 
             <div class="hero-actions">
@@ -92,141 +116,492 @@
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
                 </svg>
-                <span class="js-apk-cta-label">Download Android APK</span>
+                <span class="js-apk-cta-label" data-i18n="hero.downloadPrimary"
+                  >Download Android APK</span
+                >
               </a>
 
               <a
-                class="btn-secondary"
+                class="btn-glass"
                 href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View source
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M9 19c-4.5 1.5-4.5-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19.5 4.77 5.07 5.07 0 0 0 19.41 1S18.23.65 15.5 2.48a13.38 13.38 0 0 0-7 0C5.77.65 4.59 1 4.59 1A5.07 5.07 0 0 0 4.5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8.5 18.13V22"
+                  />
+                </svg>
+                <span data-i18n="hero.sourceBtn">Source on GitHub</span>
               </a>
             </div>
-
-            <dl class="release-strip" aria-label="Latest release metadata">
-              <div>
-                <dt>Release</dt>
-                <dd class="tabular js-release-version">v1.0.0</dd>
-              </div>
-              <div>
-                <dt>Engine</dt>
-                <dd>yt-dlp · FFmpeg · Rust</dd>
-              </div>
-              <div>
-                <dt>Package</dt>
-                <dd class="tabular js-release-size">Android arm64 APK</dd>
-              </div>
-            </dl>
           </div>
 
-          <!-- Interactive Dual-Theme Device Stage -->
+          <!-- Compressed Metadata Strip (1x4 Desktop -> 2x2 Tablet & Phone Rearrangement) -->
+          <dl class="release-grid" aria-label="Release summary">
+            <div class="release-cell">
+              <dt data-i18n="hero.metaRelease">Latest release</dt>
+              <dd class="tabular js-release-version">v1.0.0</dd>
+            </div>
+            <div class="release-cell">
+              <dt data-i18n="hero.metaEngine">On-device engine</dt>
+              <dd data-i18n="hero.metaEngineVal">yt-dlp · FFmpeg · Rust</dd>
+            </div>
+            <div class="release-cell">
+              <dt data-i18n="hero.metaPackage">Android package</dt>
+              <dd class="tabular js-release-size" data-i18n="hero.metaPackageVal">arm64-v8a APK</dd>
+            </div>
+            <div class="release-cell">
+              <dt data-i18n="hero.metaLicense">License</dt>
+              <dd data-i18n="hero.metaLicenseVal">100% Free · No Ads</dd>
+            </div>
+          </dl>
+
+          <!-- Rule 1 & Rule 2 Hero Subject: Actual Interactive VidSave Android App UI -->
           <div class="hero-stage">
-            <div class="stage-controls" role="group" aria-label="Preview app theme">
-              <button type="button" class="stage-pill is-active" data-preview-theme="dark">
-                Dark screen
-              </button>
-              <button type="button" class="stage-pill" data-preview-theme="light">
-                Light screen
-              </button>
+            <!-- Layered Glass Control Bar -->
+            <div class="stage-bar">
+              <div class="stage-group" role="tablist" aria-label="App screen preview">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  class="stage-pill is-active"
+                  data-phone-screen="home"
+                  data-i18n="stage.tabHome"
+                >
+                  Home
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="stage-pill"
+                  data-phone-screen="downloads"
+                  data-i18n="stage.tabDownloads"
+                >
+                  Downloads
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="stage-pill"
+                  data-phone-screen="settings"
+                  data-i18n="stage.tabSettings"
+                >
+                  Settings
+                </button>
+              </div>
+
+              <div class="stage-group" role="group" aria-label="Preview app theme">
+                <button
+                  type="button"
+                  class="stage-pill is-active"
+                  data-preview-theme="dark"
+                  aria-pressed="true"
+                  data-i18n="stage.themeDark"
+                >
+                  Dark
+                </button>
+                <button
+                  type="button"
+                  class="stage-pill"
+                  data-preview-theme="light"
+                  aria-pressed="false"
+                  data-i18n="stage.themeLight"
+                >
+                  Light
+                </button>
+              </div>
             </div>
 
-            <div class="phone-frame" data-theme="dark" id="phonePreview">
-              <div class="phone-status">
-                <span class="tabular">9:41</span>
-                <span class="status-dots" aria-hidden="true">
-                  <span></span><span></span><span></span>
-                </span>
-              </div>
+            <!-- Concentric Layered Liquid Glass Halo Framing the Live Phone -->
+            <div class="phone-glass-halo">
+              <div
+                class="phone-frame"
+                id="phonePreview"
+                data-theme="dark"
+                data-screen="home"
+                data-mode="video"
+              >
+                <div class="phone-status">
+                  <span class="tabular js-phone-time">9:41</span>
+                  <span class="status-bars" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </span>
+                </div>
 
-              <div class="phone-topbar">
-                <div class="phone-brand">
-                  <picture>
-                    <source srcset="/assets/logo.webp" type="image/webp" />
-                    <img src="/assets/logo.png" alt="" width="28" height="28" aria-hidden="true" />
-                  </picture>
-                  <div>
-                    <div class="phone-title">VidSave</div>
-                    <div class="phone-sub">Offline video &amp; audio</div>
+                <!-- SCREEN 1: HOME (Actual Tactile Dark Card + 4 Soft-Shadow Circles + Hairline List) -->
+                <div class="phone-screen is-active" data-screen-panel="home">
+                  <div class="app-topbar">
+                    <div class="app-brand">
+                      <img src="/assets/logo.png" alt="" width="24" height="24" aria-hidden="true" />
+                      <span class="app-brand-name">VidSave</span>
+                    </div>
+                    <button
+                      type="button"
+                      class="app-circle-btn"
+                      id="phoneThemeToggle"
+                      aria-label="Toggle app theme"
+                    >
+                      <svg class="app-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path
+                          d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"
+                        />
+                      </svg>
+                      <svg class="app-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- Tactile Matte-Glass Dark Hero Card (Exact Match to HomeScreen.tsx) -->
+                  <div class="app-hero-card">
+                    <div class="app-hero-top">
+                      <div class="app-engine-row">
+                        <span class="app-live-dot" aria-hidden="true"></span>
+                        <span class="app-eyebrow" data-i18n="phone.engineTag"
+                          >Offline Engine · yt-dlp</span
+                        >
+                      </div>
+                      <button
+                        type="button"
+                        class="app-quality-pill tabular"
+                        id="phoneQualityPill"
+                        aria-label="Cycle quality preset"
+                      >
+                        480p
+                      </button>
+                    </div>
+
+                    <div class="app-input-well">
+                      <svg class="app-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </svg>
+                      <span class="app-url-text">youtu.be/dQw4w9WgXcQ</span>
+                    </div>
+
+                    <div class="app-cta-btn">
+                      <svg class="app-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" />
+                      </svg>
+                      <span data-i18n="phone.downloadOffline">Download offline</span>
+                    </div>
+                  </div>
+
+                  <!-- 4 Circular Soft-Shadow Quick Actions (Exact Match to HomeScreen.tsx) -->
+                  <div class="app-quick-row">
+                    <button
+                      type="button"
+                      class="app-quick-item"
+                      data-phone-action="paste"
+                      aria-label="Paste link"
+                    >
+                      <span class="app-quick-circle">
+                        <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <rect width="8" height="4" x="8" y="2" rx="1" />
+                          <path
+                            d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                          />
+                        </svg>
+                      </span>
+                      <span class="app-quick-label" data-i18n="phone.paste">Paste</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="app-quick-item is-selected"
+                      data-phone-mode="video"
+                    >
+                      <span class="app-quick-circle">
+                        <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <rect width="18" height="18" x="3" y="3" rx="2" />
+                          <path d="M7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4" />
+                        </svg>
+                      </span>
+                      <span class="app-quick-label" data-i18n="phone.video">Video</span>
+                    </button>
+
+                    <button type="button" class="app-quick-item" data-phone-mode="audio">
+                      <span class="app-quick-circle">
+                        <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="8" cy="18" r="4" />
+                          <path d="M12 18V2l7 4" />
+                        </svg>
+                      </span>
+                      <span class="app-quick-label" data-i18n="phone.audio">Audio</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="app-quick-item"
+                      data-phone-action="preset"
+                      aria-label="Change quality preset"
+                    >
+                      <span class="app-quick-circle">
+                        <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
+                        </svg>
+                      </span>
+                      <span class="app-quick-label tabular" id="phoneQuickPreset">480p</span>
+                    </button>
+                  </div>
+
+                  <!-- Auto-Detect Clipboard Strip -->
+                  <div class="app-auto-strip">
+                    <span class="app-auto-badge" data-i18n="phone.autoBadge">AUTO</span>
+                    <span class="app-auto-copy" data-i18n="phone.autoText"
+                      >YouTube link detected · Tap to download</span
+                    >
+                  </div>
+
+                  <!-- Open Hairline Recent Downloads (RedotPay Rhythm, Zero Card Soup) -->
+                  <div class="app-section-head">
+                    <span class="app-section-title" data-i18n="phone.recentDownloads"
+                      >Recent downloads</span
+                    >
+                    <button
+                      type="button"
+                      class="app-see-all"
+                      data-phone-screen="downloads"
+                      data-i18n="phone.seeAll"
+                    >
+                      See all
+                    </button>
+                  </div>
+
+                  <div class="app-list">
+                    <div class="app-row">
+                      <div class="app-thumb">
+                        <span class="app-dur tabular js-dur-1">08:23</span>
+                      </div>
+                      <div class="app-row-body">
+                        <div class="app-row-title" data-i18n="phone.row1Title">
+                          Rust JNI on Android Explained
+                        </div>
+                        <div class="app-progress">
+                          <span style="width: 72%"></span>
+                        </div>
+                        <div class="app-row-meta tabular" data-i18n="phone.row1Meta">
+                          72% · 3.4 MB/s · 4s left
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="app-row app-row-last">
+                      <div class="app-thumb app-thumb-audio">
+                        <svg class="app-thumb-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="8" cy="18" r="4" />
+                          <path d="M12 18V2l7 4" />
+                        </svg>
+                        <span class="app-dur tabular js-dur-2">14:10</span>
+                      </div>
+                      <div class="app-row-body">
+                        <div class="app-row-title" data-i18n="phone.row2Title">
+                          Offline Lecture Audio Mix
+                        </div>
+                        <div class="app-row-meta tabular" data-i18n="phone.row2Meta">
+                          MP3 128k · 13.8 MB · Saved
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <span class="phone-theme-dot" aria-hidden="true"></span>
-              </div>
 
-              <div class="phone-card">
-                <div class="phone-input">
-                  <span class="phone-url">youtu.be/dQw4w9WgXcQ</span>
-                  <span class="phone-paste">Paste</span>
-                </div>
-
-                <div class="phone-seg">
-                  <span class="seg-active">Video</span>
-                  <span>Audio</span>
-                </div>
-
-                <div class="phone-presets">
-                  <span>360p</span>
-                  <span class="preset-active">480p</span>
-                  <span>720p</span>
-                  <span>1080p</span>
-                </div>
-
-                <div class="phone-cta">Fetch &amp; download</div>
-              </div>
-
-              <div class="phone-section-head">
-                <span>Recent downloads</span>
-                <span class="phone-link">See all</span>
-              </div>
-
-              <div class="phone-row">
-                <div class="row-thumb">
-                  <span class="row-dur tabular">08:23</span>
-                </div>
-                <div class="row-body">
-                  <div class="row-title">Rust JNI on Android Explained</div>
-                  <div class="row-bar">
-                    <span style="width: 72%"></span>
+                <!-- SCREEN 2: DOWNLOADS (Actual 28-Tick Diegetic Video vs Audio Meter) -->
+                <div class="phone-screen" data-screen-panel="downloads">
+                  <div class="app-dl-head">
+                    <span class="app-dl-eyebrow" data-i18n="phone.storageTitle"
+                      >Offline storage</span
+                    >
+                    <div class="app-dl-metric-row">
+                      <span class="app-dl-total tabular js-dl-total">186.4 MB</span>
+                      <span class="app-dl-count tabular" data-i18n="phone.storageFiles"
+                        >12 files</span
+                      >
+                    </div>
                   </div>
-                  <div class="row-meta tabular">72% · 3.4 MB/s · 4s left</div>
-                </div>
-              </div>
 
-              <div class="phone-row">
-                <div class="row-thumb row-thumb-audio">
-                  <span class="row-dur tabular">14:10</span>
-                </div>
-                <div class="row-body">
-                  <div class="row-title">Offline Audio Lecture Mix</div>
-                  <div class="row-meta tabular">MP3 128k · 13.8 MB · Saved</div>
-                </div>
-              </div>
+                  <!-- Diegetic 28-Tick Meter (Show It, Don't Chart It) -->
+                  <div class="app-tick-wrap">
+                    <div class="app-tick-row" id="phoneTickRow" aria-hidden="true"></div>
+                    <div class="app-tick-legend tabular">
+                      <span data-i18n="phone.videoLegend">Video 148.2 MB</span>
+                      <span data-i18n="phone.audioLegend">Audio 38.2 MB</span>
+                    </div>
+                  </div>
 
-              <div class="phone-nav" aria-hidden="true">
-                <span class="nav-active">Home</span>
-                <span>Downloads</span>
-                <span>Settings</span>
+                  <div class="app-filter-row" aria-hidden="true">
+                    <span class="is-active" data-i18n="phone.filterAll">All</span>
+                    <span data-i18n="phone.filterVideo">Video</span>
+                    <span data-i18n="phone.filterAudio">Audio</span>
+                    <span data-i18n="phone.filterActive">Active</span>
+                  </div>
+
+                  <div class="app-group-label" data-i18n="phone.groupToday">Today</div>
+
+                  <div class="app-list">
+                    <div class="app-row">
+                      <div class="app-thumb">
+                        <span class="app-dur tabular js-dur-3">12:04</span>
+                      </div>
+                      <div class="app-row-body">
+                        <div class="app-row-title" data-i18n="phone.dlRow1Title">
+                          Systems Design Deep Dive
+                        </div>
+                        <div class="app-row-meta tabular" data-i18n="phone.dlRow1Meta">
+                          480p MP4 · 68.4 MB · Saved
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="app-row app-row-last">
+                      <div class="app-thumb app-thumb-audio">
+                        <svg class="app-thumb-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="8" cy="18" r="4" />
+                          <path d="M12 18V2l7 4" />
+                        </svg>
+                        <span class="app-dur tabular js-dur-4">21:30</span>
+                      </div>
+                      <div class="app-row-body">
+                        <div class="app-row-title" data-i18n="phone.dlRow2Title">
+                          Evening Podcast Episode 42
+                        </div>
+                        <div class="app-row-meta tabular" data-i18n="phone.dlRow2Meta">
+                          M4A 128k · 19.6 MB · Saved
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SCREEN 3: SETTINGS (Appearance + Live 4-Language Grid + Native Engine) -->
+                <div class="phone-screen" data-screen-panel="settings">
+                  <div class="app-dl-head">
+                    <span class="app-dl-total" data-i18n="phone.settingsTitle">Settings</span>
+                    <span class="app-dl-eyebrow" data-i18n="phone.settingsSub"
+                      >Theme, language &amp; on-device engine</span
+                    >
+                  </div>
+
+                  <div class="app-set-card">
+                    <span class="app-set-label" data-i18n="phone.appearance">Appearance</span>
+                    <div class="app-seg-3">
+                      <button
+                        type="button"
+                        class="app-seg-btn"
+                        data-preview-theme="light"
+                        data-i18n="phone.light"
+                      >
+                        Light
+                      </button>
+                      <button
+                        type="button"
+                        class="app-seg-btn is-active"
+                        data-preview-theme="dark"
+                        data-i18n="phone.dark"
+                      >
+                        Dark
+                      </button>
+                      <span class="app-seg-btn" data-i18n="phone.system">System</span>
+                    </div>
+                  </div>
+
+                  <div class="app-set-card">
+                    <span class="app-set-label" data-i18n="phone.language">Language</span>
+                    <div class="app-lang-2x2">
+                      <button type="button" class="app-lang-chip is-active" data-lang="en">
+                        English
+                      </button>
+                      <button type="button" class="app-lang-chip lang-bn" data-lang="bn">
+                        বাংলা
+                      </button>
+                      <button type="button" class="app-lang-chip" data-lang="hi">हिन्दी</button>
+                      <button type="button" class="app-lang-chip" data-lang="ar">العربية</button>
+                    </div>
+                  </div>
+
+                  <div class="app-set-card app-engine-card">
+                    <span class="app-row-title" data-i18n="phone.engineCard"
+                      >yt-dlp + FFmpeg + Rust JNI</span
+                    >
+                    <span class="app-engine-ready" data-i18n="phone.engineReady"
+                      >On-device · Ready</span
+                    >
+                  </div>
+                </div>
+
+                <!-- Two-Piece Frosted Liquid Glass Bottom Nav (Exact Match to BottomNav.tsx) -->
+                <div class="app-bottom-dock">
+                  <div class="app-glass-pill" role="tablist" aria-label="In-app bottom navigation">
+                    <button
+                      type="button"
+                      class="app-nav-item is-active"
+                      data-phone-screen="home"
+                    >
+                      <svg class="app-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+                        />
+                      </svg>
+                      <span data-i18n="phone.navHome">Home</span>
+                    </button>
+                    <button type="button" class="app-nav-item" data-phone-screen="downloads">
+                      <svg class="app-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" />
+                      </svg>
+                      <span data-i18n="phone.navDownloads">Downloads</span>
+                    </button>
+                    <button type="button" class="app-nav-item" data-phone-screen="settings">
+                      <svg class="app-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+                        />
+                        <path
+                          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+                        />
+                      </svg>
+                      <span data-i18n="phone.navSettings">Settings</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="app-glass-fab"
+                    data-phone-screen="home"
+                    aria-label="Quick paste link"
+                  >
+                    <svg class="app-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect width="8" height="4" x="8" y="2" rx="1" />
+                      <path
+                        d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Exploded Architecture View -->
-      <section class="section section-light" id="architecture">
+      <!-- BAND 2: Calm Achromatic Editorial Surface (Grouped Architecture + Diegetic Storage Footprint) -->
+      <section class="section section-editorial" id="architecture">
         <div class="container">
           <div class="section-intro scroll-reveal">
-            <p class="eyebrow eyebrow-dark">Exploded architecture</p>
-            <h2>Every layer runs locally on your phone.</h2>
-            <p class="section-sub">
-              Inspect the four layers bundled inside the APK. No cloud proxy, no rate-limited API
-              keys, and no subscription paywalls.
+            <p class="eyebrow eyebrow-light" data-i18n="arch.eyebrow">Exploded APK anatomy</p>
+            <h2 data-i18n="arch.title">Four native layers running locally on your phone.</h2>
+            <p class="section-sub" data-i18n="arch.sub">
+              Select any layer bundled inside vidsave.apk. No proxy server, no account login, and no
+              tracking SDKs.
             </p>
           </div>
 
-          <div class="exploded-grid">
-            <div class="layer-stack" role="tablist" aria-label="Architecture layers">
+          <div class="exploded-layout">
+            <div class="layer-rail" role="tablist" aria-label="Architecture layers" id="layerRail">
               <button
                 type="button"
                 role="tab"
@@ -235,8 +610,10 @@
                 data-layer="0"
               >
                 <span class="layer-index tabular">01</span>
-                <span class="layer-name">React Native · Expo SDK 58</span>
-                <span class="layer-tag">Dual Light &amp; Dark UI</span>
+                <span class="layer-copy">
+                  <span class="layer-name">React Native · Expo SDK 58</span>
+                  <span class="layer-tag">Liquid Glass UI</span>
+                </span>
               </button>
 
               <button
@@ -247,8 +624,10 @@
                 data-layer="1"
               >
                 <span class="layer-index tabular">02</span>
-                <span class="layer-name">Rust JNI Native Core</span>
-                <span class="layer-tag">libvidsave_core.so</span>
+                <span class="layer-copy">
+                  <span class="layer-name">Rust JNI Native Core</span>
+                  <span class="layer-tag">libvidsave_core.so</span>
+                </span>
               </button>
 
               <button
@@ -259,8 +638,10 @@
                 data-layer="2"
               >
                 <span class="layer-index tabular">03</span>
-                <span class="layer-name">On-Device yt-dlp + FFmpeg</span>
-                <span class="layer-tag">Self-updating extractors</span>
+                <span class="layer-copy">
+                  <span class="layer-name">On-Device yt-dlp + FFmpeg</span>
+                  <span class="layer-tag">Self-updating</span>
+                </span>
               </button>
 
               <button
@@ -271,95 +652,74 @@
                 data-layer="3"
               >
                 <span class="layer-index tabular">04</span>
-                <span class="layer-name">Offline Media Vault</span>
-                <span class="layer-tag">FileSystem + Gallery Export</span>
+                <span class="layer-copy">
+                  <span class="layer-name">Offline Media Vault</span>
+                  <span class="layer-tag">Zero cloud</span>
+                </span>
               </button>
             </div>
 
-            <div class="layer-inspector scroll-reveal" id="layerInspector" aria-live="polite">
-              <div class="inspector-badge tabular" id="inspectorStep">Layer 01 / 04</div>
+            <article class="layer-inspector scroll-reveal" id="layerInspector" aria-live="polite">
+              <span class="inspector-badge tabular" id="inspectorStep">Layer 01 / 04</span>
               <h3 id="inspectorTitle">React Native · Expo SDK 58</h3>
-              <p id="inspectorDesc">
-                Built on a strict 8-point grid and 4-step typography scale with instant Light, Dark,
-                and System themes. Includes a built-in offline video player, persistent docked audio
-                mini-player, and native Android Share sheet integration.
+              <p id="inspectorDesc"></p>
+              <ul class="inspector-specs" id="inspectorSpecs"></ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rule 2 & Rule 3: Grouped Diegetic Offline Footprint Comparator (Show It, Don't Chart It) -->
+      <section class="section section-editorial-alt" id="presets">
+        <div class="container">
+          <div class="presets-head scroll-reveal">
+            <div class="section-intro section-intro-compact">
+              <p class="eyebrow eyebrow-light" data-i18n="presets.eyebrow">
+                Diegetic storage footprint
               </p>
-              <ul class="inspector-specs" id="inspectorSpecs">
-                <li>Zero ads, zero trackers, zero fake premium upsells</li>
-                <li>Native Share → VidSave intent capture from any browser or app</li>
-                <li>Dedicated offline library with search, filter pills, and size sorting</li>
-              </ul>
+              <h2 data-i18n="presets.title">Sized for phone storage &amp; metered data.</h2>
+              <p class="section-sub" data-i18n="presets.sub">
+                Compare real offline file footprints across clip lengths before saving.
+                Hardware-friendly H.264 MP4 and compact MP3/M4A keep files small and smooth on
+                every Android phone.
+              </p>
+            </div>
+
+            <div class="duration-control">
+              <span class="duration-label" data-i18n="presets.durationLabel">Clip length</span>
+              <div class="duration-seg" role="group" aria-label="Sample clip duration">
+                <button type="button" class="dur-btn" data-duration="5" aria-pressed="false">
+                  5 min
+                </button>
+                <button
+                  type="button"
+                  class="dur-btn is-active"
+                  data-duration="10"
+                  aria-pressed="true"
+                >
+                  10 min
+                </button>
+                <button type="button" class="dur-btn" data-duration="30" aria-pressed="false">
+                  30 min
+                </button>
+              </div>
             </div>
           </div>
+
+          <div class="footprint-card scroll-reveal" id="footprintList"></div>
         </div>
       </section>
 
-      <!-- Compact Offline Presets Table -->
-      <section class="section section-tint" id="presets">
-        <div class="container">
-          <div class="section-intro scroll-reveal">
-            <p class="eyebrow eyebrow-dark">Small offline files</p>
-            <h2>Sized for mobile storage &amp; metered data.</h2>
-            <p class="section-sub">
-              Typical file footprint for a 10-minute clip using hardware-friendly H.264 MP4 and
-              compact AAC/MP3 audio presets.
-            </p>
-          </div>
-
-          <div class="table-wrap scroll-reveal">
-            <table class="preset-table">
-              <thead>
-                <tr>
-                  <th>Preset</th>
-                  <th>Container &amp; Codec</th>
-                  <th>10-min Footprint</th>
-                  <th>Best For</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>360p Saver</strong></td>
-                  <td>MP4 · H.264 + AAC</td>
-                  <td class="tabular">~40 MB</td>
-                  <td>Tightest storage &amp; slow cellular connections</td>
-                </tr>
-                <tr class="row-highlight">
-                  <td>
-                    <strong>480p Compact</strong>
-                    <span class="inline-badge">Default</span>
-                  </td>
-                  <td>MP4 · H.264 + AAC</td>
-                  <td class="tabular">~72 MB</td>
-                  <td>Sharp on phones with minimal storage cost</td>
-                </tr>
-                <tr>
-                  <td><strong>720p HD</strong></td>
-                  <td>MP4 · H.264 + AAC</td>
-                  <td class="tabular">~140 MB</td>
-                  <td>Tutorials, code walkthroughs &amp; slides</td>
-                </tr>
-                <tr>
-                  <td><strong>MP3 128k / M4A</strong></td>
-                  <td>MP3 or Native AAC</td>
-                  <td class="tabular">~9.5 MB</td>
-                  <td>Podcasts, lectures, talks &amp; background listening</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- Install & Self-Update Band -->
+      <!-- BAND 3: Low-Key Install & Creator Identity Section -->
       <section class="section section-dark" id="install">
-        <div class="container install-grid">
+        <div class="ambient-install" aria-hidden="true"></div>
+        <div class="container install-layout">
           <div class="install-copy scroll-reveal">
-            <p class="eyebrow">Direct Android install</p>
-            <h2>Install once. Update yt-dlp inside the app.</h2>
-            <p class="hero-lead">
-              Every merge to <code>main</code> builds a fresh <code>arm64-v8a</code> release APK on
-              GitHub Actions with Rust JNI, <code>yt-dlp</code>, and <code>FFmpeg</code> bundled.
-              Keep extractors current anytime from <strong>Settings → Update yt-dlp</strong>.
+            <p class="eyebrow" data-i18n="install.eyebrow">Direct Android install</p>
+            <h2 data-i18n="install.title">Install once. Update extractors inside the app.</h2>
+            <p class="hero-lead" data-i18n="install.lead">
+              Every merge to main compiles the Rust JNI core and builds a signed arm64-v8a release
+              APK on GitHub Actions. Download directly with zero Play Store middlemen.
             </p>
 
             <div class="hero-actions">
@@ -370,43 +730,104 @@
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
                 </svg>
-                <span class="js-apk-cta-label">Download vidsave.apk</span>
+                <span class="js-apk-cta-label" data-i18n="hero.downloadPrimary"
+                  >Download Android APK</span
+                >
               </a>
 
               <a
-                class="btn-secondary"
+                class="btn-glass"
                 href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases"
                 target="_blank"
                 rel="noopener noreferrer"
+                data-i18n="install.ctaReleases"
               >
-                All releases
+                All GitHub releases
               </a>
             </div>
           </div>
 
-          <ol class="install-steps scroll-reveal">
-            <li>
-              <span class="step-num tabular">1</span>
-              <div>
-                <h3>Download the APK</h3>
-                <p>Grab the latest signed <code>vidsave.apk</code> directly from GitHub Releases.</p>
+          <ol class="install-steps scroll-reveal" id="installSteps"></ol>
+        </div>
+
+        <!-- Author / Creator Identity Card -->
+        <div class="container creator-wrap" id="creator">
+          <div class="creator-card scroll-reveal">
+            <div class="creator-info">
+              <p class="eyebrow" data-i18n="creator.eyebrow">Built &amp; maintained by</p>
+              <div class="creator-name-row">
+                <h3 data-i18n="creator.name">Tajwar Saiyeed Abid</h3>
+                <a
+                  href="https://github.com/TajwarSaiyeed"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="creator-handle"
+                  data-i18n="creator.handle"
+                >
+                  @TajwarSaiyeed
+                </a>
               </div>
-            </li>
-            <li>
-              <span class="step-num tabular">2</span>
-              <div>
-                <h3>Allow install from browser</h3>
-                <p>Open the downloaded file on Android 8+ and confirm installation.</p>
-              </div>
-            </li>
-            <li>
-              <span class="step-num tabular">3</span>
-              <div>
-                <h3>Paste or Share any link</h3>
-                <p>Pick your offline size preset and watch or listen completely offline.</p>
-              </div>
-            </li>
-          </ol>
+              <p class="creator-bio" data-i18n="creator.bio">
+                Programmer, problem solver, and Computer Science student building free,
+                privacy-first open-source software.
+              </p>
+              <p class="creator-license" data-i18n="creator.licenseNote">
+                Free Non-Commercial Public License v1.0 · Zero data collection
+              </p>
+            </div>
+
+            <div class="creator-links">
+              <a
+                class="creator-link"
+                href="https://github.com/TajwarSaiyeed"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M9 19c-4.5 1.5-4.5-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19.5 4.77 5.07 5.07 0 0 0 19.41 1S18.23.65 15.5 2.48a13.38 13.38 0 0 0-7 0C5.77.65 4.59 1 4.59 1A5.07 5.07 0 0 0 4.5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8.5 18.13V22"
+                  />
+                </svg>
+                <span data-i18n="creator.githubProfile">GitHub Profile</span>
+              </a>
+
+              <a
+                class="creator-link"
+                href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+                </svg>
+                <span data-i18n="creator.sourceRepo">Source Code</span>
+              </a>
+
+              <a
+                class="creator-link"
+                href="https://x.com/tajwarsaiyeed"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 4l16 16M20 4 4 20" />
+                </svg>
+                <span data-i18n="creator.xProfile">X / Twitter</span>
+              </a>
+
+              <a
+                class="creator-link"
+                href="https://leetcode.com/u/TajwarSaiyeed/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2 2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5" />
+                </svg>
+                <span data-i18n="creator.leetcode">LeetCode</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -414,20 +835,18 @@
     <footer class="site-footer">
       <div class="container footer-inner">
         <div class="footer-brand">
-          <img
-            src="/assets/logo.png"
-            alt="VidSave"
-            width="24"
-            height="24"
-            loading="lazy"
-          />
-          <span>VidSave · Open-source offline media downloader</span>
+          <img src="/assets/logo.png" alt="VidSave" width="24" height="24" loading="lazy" />
+          <span data-i18n="footer.tagline"
+            >VidSave · Built by Tajwar Saiyeed Abid · 100% Free &amp; Open Source</span
+          >
         </div>
+
         <div class="footer-links">
           <a
             href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
             target="_blank"
             rel="noopener noreferrer"
+            data-i18n="creator.sourceRepo"
           >
             Source Code
           </a>
@@ -435,6 +854,7 @@
             href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases"
             target="_blank"
             rel="noopener noreferrer"
+            data-i18n="creator.releases"
           >
             Releases
           </a>
@@ -442,6 +862,7 @@
             href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/issues"
             target="_blank"
             rel="noopener noreferrer"
+            data-i18n="creator.reportIssue"
           >
             Report Issue
           </a>
