@@ -1,0 +1,46 @@
+# VidSave — Operational Guidelines
+
+## Overview
+Open-source offline video & audio downloader Android app (**Expo SDK 58**, **React Native 0.88**, **React 19**, **TypeScript**, **pnpm**, **Biome**, **Zustand**) with an on-device `yt-dlp` + `FFmpeg` Kotlin Expo module (`modules/ytdlp-bridge`), an optional **Rust JNI** native core (`rust/vidsave-core`), and a static public landing page (`landing/`) deployed to Vercel.
+
+## Architecture & Conventions
+- **Package Manager & Linter**: Always use `pnpm` and **Biome** (`biome.json`). Never add ESLint or Prettier.
+- **Brand Palette** (derived from `assets/icon.png` Green Media Downloader logo, 90/10 neutral-to-accent):
+  - Light: Canvas `#F6F8F7`, Surface `#FFFFFF`, Ink `#0C1712`, Accent `#008E48` (`#086C3B` pressed), Soft `#E6F4ED`.
+  - Dark: Canvas `#0A0F0D`, Surface `#121916`, Ink `#F1F7F4`, Accent `#22C55E` (`#16A34A` CTA/pressed).
+- **Typography & Grid**:
+  - `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) imported via weight subpaths so unused font files are excluded from the APK.
+  - Strict 8pt spatial grid (`4 / 8 / 16 / 24 / 32px`) and strict 4-step type scale (`28 / 17 / 15 / 13px`) with `tabular-nums` on every file size, duration, bitrate, speed, ETA, and percentage.
+- **Zero AI Slop**:
+  - No purple/indigo gradients, no OS emojis in UI chrome (`lucide-react-native` stroke icons only), no fake paywalls, crowns, or marketing filler inside the app.
+  - Every UI surface must work cleanly in both Light and Dark themes.
+
+## Local Storage & Caching (Important — Expo SDK 58)
+- Persistent metadata storage uses `@react-native-async-storage/async-storage`, while actual downloaded media files live on disk inside `Paths.document/vidsave-offline/` via `expo-file-system`.
+- **Do NOT add `expo-sqlite` on Expo SDK 58**: on Android release builds with Expo SDK 58 / RN 0.88, `expo-sqlite`'s `NativeDatabase` fails native module registration and aborts the app at launch (`Cannot find native module 'ExpoSQLite'`), which JS `try/catch` cannot catch. Only reconsider SQLite after verifying on a real release APK (or via embedded `rusqlite` inside `rust/vidsave-core`).
+- Remote thumbnails use `expo-image` with disk/memory caching.
+
+## Native Engine (`yt-dlp` + `FFmpeg` + Rust JNI)
+- `modules/ytdlp-bridge/` is a local autolinked Android Expo Module wrapping `io.github.junkfood02.youtubedl-android:library:0.18.1` and `:ffmpeg:0.18.1`.
+- `plugins/with-ytdlp-android.js` configures `android:extractNativeLibs="true"`, `useLegacyPackaging = true`, JitPack/Maven Central repositories, `ACTION_SEND` (`text/plain`) Share intent support, and Android 15 text bounds safety.
+- `rust/vidsave-core/` compiles to `libvidsave_core.so` via `cargo-ndk`. `RustMediaCore.kt` loads it automatically via JNI when present and seamlessly falls back to matching Kotlin code when not compiled, so `pnpm run build:apk` never breaks.
+- Expo Go can preview the full Light/Dark UI and navigation, while actual on-device `yt-dlp` downloading requires the compiled Android APK / Development Build.
+
+## Git & PR Workflow
+- **Branches**: `dev` is the integration branch; `main` is the release branch.
+- **Never commit or push directly to `main`**. Do all work on `dev` or short-lived feature branches (`feat/...`, `fix/...`, `chore/...`), open a PR into `dev` or promote `dev` -> `main` via PR merge (`gh pr merge --merge`, never `--delete-branch` on `dev`).
+- **Commits**: Conventional Commits (`feat(scope): subject`, `fix(scope): subject`, `chore(ci): subject`). Never include AI co-author trailers or attribution lines in commit messages or PR descriptions.
+- **Never commit build artifacts**: `.apk`, `android/`, `ios/`, `rust/vidsave-core/target/`, and `modules/ytdlp-bridge/android/src/main/jniLibs/` stay gitignored.
+
+## CI/CD & Resource Discipline
+- `.github/workflows/ci.yml`: Runs TypeScript, Biome lint, Expo config check, and Rust `cargo test` on PRs and pushes to `dev`.
+- `.github/workflows/android-release.yml`: Triggers only on `push` to `main` with `paths-ignore: ['landing/**', '**.md', 'LICENSE']`. Caches pnpm, Cargo/Rust, `cargo-ndk`, and Gradle (`--build-cache -PreactNativeArchitectures=arm64-v8a`), compiles the Rust JNI core, builds `vidsave.apk`, and publishes it as the latest GitHub Release.
+- **Landing Page (`landing/`)**: Deployed to Vercel with Root Directory set to `landing`. Both `landing/vercel.json` (`ignoreCommand: bash ./scripts/vercel-ignore.sh`) and `.github/workflows/deploy-landing.yml` (`paths: ['landing/**']`) ensure Vercel **only** builds when files inside `landing/` actually change.
+
+## Verification Checklist
+Before pushing any change:
+1. `pnpm run typecheck` — 0 TypeScript errors.
+2. `pnpm run lint` — 0 Biome errors.
+3. `EXPO_NO_TELEMETRY=1 npx expo config --type introspect --json >/dev/null` — Expo config & Android plugin pass cleanly.
+4. `npx expo export --platform android` — Metro bundles `index.ts` cleanly with zero unresolved imports.
+5. Keep `AGENTS.md` updated whenever architecture, tooling, or workflows change.

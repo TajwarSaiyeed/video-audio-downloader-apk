@@ -1,0 +1,119 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import type { DownloadMode, DownloadPresetId, ThemePreference } from '@/types/media';
+
+const STORAGE_KEY = '@vidsave_settings_v1';
+
+interface PersistedSettings {
+  themeMode: ThemePreference;
+  defaultMode: DownloadMode;
+  defaultVideoPreset: DownloadPresetId;
+  defaultAudioPreset: DownloadPresetId;
+  embedThumbnail: boolean;
+  stripTrackers: boolean;
+  askFormatBeforeDownload: boolean;
+}
+
+interface SettingsState extends PersistedSettings {
+  ready: boolean;
+  load: () => Promise<void>;
+  setThemeMode: (mode: ThemePreference) => void;
+  toggleLightDark: (currentlyDark: boolean) => void;
+  setDefaultMode: (mode: DownloadMode) => void;
+  setDefaultVideoPreset: (preset: DownloadPresetId) => void;
+  setDefaultAudioPreset: (preset: DownloadPresetId) => void;
+  setEmbedThumbnail: (enabled: boolean) => void;
+  setStripTrackers: (enabled: boolean) => void;
+  setAskFormatBeforeDownload: (enabled: boolean) => void;
+}
+
+const DEFAULTS: PersistedSettings = {
+  themeMode: 'system',
+  defaultMode: 'video',
+  defaultVideoPreset: 'video_480',
+  defaultAudioPreset: 'audio_mp3_128',
+  embedThumbnail: true,
+  stripTrackers: true,
+  askFormatBeforeDownload: true,
+};
+
+function persist(next: PersistedSettings): void {
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => undefined);
+}
+
+function snapshot(state: SettingsState): PersistedSettings {
+  return {
+    themeMode: state.themeMode,
+    defaultMode: state.defaultMode,
+    defaultVideoPreset: state.defaultVideoPreset,
+    defaultAudioPreset: state.defaultAudioPreset,
+    embedThumbnail: state.embedThumbnail,
+    stripTrackers: state.stripTrackers,
+    askFormatBeforeDownload: state.askFormatBeforeDownload,
+  };
+}
+
+export const useSettingsStore = create<SettingsState>((set, get) => ({
+  ...DEFAULTS,
+  ready: false,
+
+  load: async () => {
+    if (get().ready) return;
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+        set({
+          ...DEFAULTS,
+          ...parsed,
+          ready: true,
+        });
+        return;
+      }
+    } catch {
+      // Fallback to defaults
+    }
+    set({ ready: true });
+  },
+
+  setThemeMode: (themeMode) => {
+    set({ themeMode });
+    persist({ ...snapshot(get()), themeMode });
+  },
+
+  toggleLightDark: (currentlyDark) => {
+    const next: ThemePreference = currentlyDark ? 'light' : 'dark';
+    set({ themeMode: next });
+    persist({ ...snapshot(get()), themeMode: next });
+  },
+
+  setDefaultMode: (defaultMode) => {
+    set({ defaultMode });
+    persist({ ...snapshot(get()), defaultMode });
+  },
+
+  setDefaultVideoPreset: (defaultVideoPreset) => {
+    set({ defaultVideoPreset });
+    persist({ ...snapshot(get()), defaultVideoPreset });
+  },
+
+  setDefaultAudioPreset: (defaultAudioPreset) => {
+    set({ defaultAudioPreset });
+    persist({ ...snapshot(get()), defaultAudioPreset });
+  },
+
+  setEmbedThumbnail: (embedThumbnail) => {
+    set({ embedThumbnail });
+    persist({ ...snapshot(get()), embedThumbnail });
+  },
+
+  setStripTrackers: (stripTrackers) => {
+    set({ stripTrackers });
+    persist({ ...snapshot(get()), stripTrackers });
+  },
+
+  setAskFormatBeforeDownload: (askFormatBeforeDownload) => {
+    set({ askFormatBeforeDownload });
+    persist({ ...snapshot(get()), askFormatBeforeDownload });
+  },
+}));
