@@ -6,14 +6,17 @@ Open-source offline video & audio downloader Android app (**Expo SDK 58**, **Rea
 ## Architecture & Conventions
 - **Package Manager & Linter**: Always use `pnpm` and **Biome** (`biome.json`). Never add ESLint or Prettier.
 - **Brand Palette** (derived from `assets/icon.png` Green Media Downloader logo, 90/10 neutral-to-accent):
-  - Light: Canvas `#F6F8F7`, Surface `#FFFFFF`, Ink `#0C1712`, Accent `#008E48` (`#086C3B` pressed), Soft `#E6F4ED`.
-  - Dark: Canvas `#0A0F0D`, Surface `#121916`, Ink `#F1F7F4`, Accent `#22C55E` (`#16A34A` CTA/pressed).
-- **Typography & Grid**:
+  - Light: Canvas `#FFFFFF`, Surface `#FFFFFF`, Muted `#F3F6F4`, Ink `#0D1512`, Accent `#008E48` (`#086C3B` pressed), Soft `#E9F6EF`, Hero tactile dark card `#101815 -> #152820`.
+  - Dark: Canvas `#0B0E0D`, Surface `#121816`, Muted `#1A231F`, Ink `#F2F7F4`, Accent `#22C55E` (`#16A34A` CTA/pressed).
+- **Typography, Radii & Grid**:
   - `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) imported via weight subpaths so unused font files are excluded from the APK.
-  - Strict 8pt spatial grid (`4 / 8 / 16 / 24 / 32px`) and strict 4-step type scale (`28 / 17 / 15 / 13px`) with `tabular-nums` on every file size, duration, bitrate, speed, ETA, and percentage.
-- **Zero AI Slop & Liquid Glass**:
+  - Strict 8pt spatial grid (`4 / 8 / 16 / 24 / 32px`), crisp architectural radii (`8 / 10 / 14 / 16px` — never bulbous overly curved boxes), soft ambient shadows (`softShadow`), and strict 4-step type scale (`28 / 17 / 15 / 13px`) with `tabular-nums` on every file size, duration, bitrate, speed, ETA, and percentage.
+- **Navigation & Interaction**:
+  - Native-driven horizontal swipe-to-change-page pager (`Animated.ScrollView horizontal pagingEnabled` in `App.tsx`) across Home, Downloads, and Settings, synchronized 1:1 with the frosted glass `BottomNav` sliding indicator.
+  - Home uses a sleek tactile dark hero card (URL input + Download CTA) paired with 4 soft-shadow circular quick actions (`Paste`, `Video`, `Audio`, `Quality` opening `QuickPresetSheet`), a single-line context strip, and open hairline-separated download rows (RedotPay-inspired rhythm).
+- **Zero AI Slop, Privacy & Licensing**:
   - No purple/indigo gradients, no OS emojis in UI chrome (`lucide-react-native` stroke icons only), no fake paywalls, crowns, or marketing filler inside the app.
-  - Liquid Glass (`src/components/GlassPlatter.tsx` via `expo-blur` + `src/components/AmbientBackdrop.tsx` dual-tone emerald/teal ambient blooms) is applied strictly to Z1/Z3 outer surfaces (Hero capture platter, detached floating dock `BottomNav`, and docked `OfflineAudioBar`) — never nested inside scrolling download rows.
+  - Strictly free, non-commercial, zero data collection (`LICENSE`).
   - `metro.config.js` pins `react`, `react-native`, and `react-native-svg` to single hoisted paths so `pnpm` never registers duplicate native views (`RNSVGCircle`).
   - `index.ts` guards `NativeSplash.setOptions` with `!isRunningInExpoGo()` so Expo Go emits zero splash warnings.
   - Every UI surface must work cleanly in both Light and Dark themes.

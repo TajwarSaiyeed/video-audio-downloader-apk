@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.sm + 2,
-    borderRadius: RADIUS.pill,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     maxWidth: '100%',
   },

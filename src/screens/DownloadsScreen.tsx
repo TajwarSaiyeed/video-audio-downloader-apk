@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
-import { FLOATING_DOCK_CLEARANCE } from '@/components/BottomNav';
+import { BOTTOM_BAR_CLEARANCE } from '@/components/BottomNav';
 import { DownloadCard } from '@/components/DownloadCard';
 import { ItemActionsSheet } from '@/components/ItemActionsSheet';
 import { useItemActions } from '@/hooks/use-item-actions';
@@ -44,7 +44,7 @@ function isActiveRecord(r: DownloadRecord): boolean {
 }
 
 export const DownloadsScreen: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
   const records = useDownloadsStore((s) => s.records);
@@ -120,14 +120,18 @@ export const DownloadsScreen: React.FC = () => {
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <View style={[styles.headerWrap, { paddingTop: Math.max(insets.top, SPACE.md) + SPACE.sm }]}>
         <View style={styles.topRow}>
-          <View>
-            <AppText variant="display" weight="bold">
-              Downloads
+          <View style={styles.metricCol}>
+            <AppText variant="meta" tone="secondary">
+              Offline storage
             </AppText>
-            <AppText variant="meta" tone="secondary" tabular>
-              {storageFileCount} offline {storageFileCount === 1 ? 'file' : 'files'} ·{' '}
-              {formatBytes(storageBytes)}
-            </AppText>
+            <View style={styles.metricValueRow}>
+              <AppText variant="display" weight="bold" tabular>
+                {formatBytes(storageBytes)}
+              </AppText>
+              <AppText variant="meta" tone="muted" tabular>
+                {storageFileCount} {storageFileCount === 1 ? 'file' : 'files'}
+              </AppText>
+            </View>
           </View>
 
           <View style={styles.headerActions}>
@@ -140,23 +144,19 @@ export const DownloadsScreen: React.FC = () => {
               style={[
                 styles.iconBtn,
                 {
-                  backgroundColor: searchOpen ? colors.accentSoft : colors.surface,
-                  borderColor: searchOpen ? colors.accent : colors.border,
+                  backgroundColor: searchOpen ? colors.accentSoft : colors.surfaceMuted,
                 },
               ]}
             >
-              <Search size={18} color={searchOpen ? colors.accent : colors.ink} strokeWidth={1.9} />
+              <Search size={17} color={searchOpen ? colors.accent : colors.ink} strokeWidth={1.9} />
             </Pressable>
 
             <Pressable
               onPress={cycleSort}
               accessibilityLabel={`Sort downloads: ${SORT_LABELS[sortMode]}`}
-              style={[
-                styles.iconBtn,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
+              style={[styles.iconBtn, { backgroundColor: colors.surfaceMuted }]}
             >
-              <ArrowDownUp size={18} color={colors.ink} strokeWidth={1.9} />
+              <ArrowDownUp size={17} color={colors.ink} strokeWidth={1.9} />
             </Pressable>
           </View>
         </View>
@@ -165,7 +165,7 @@ export const DownloadsScreen: React.FC = () => {
           <View
             style={[
               styles.searchBar,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
             ]}
           >
             <Search size={16} color={colors.inkMuted} strokeWidth={1.9} />
@@ -185,7 +185,7 @@ export const DownloadsScreen: React.FC = () => {
           </View>
         )}
 
-        {/* Filter Pills */}
+        {/* Crisp Rectangular Action Tabs (RedotPay Image 4 geometry) */}
         <View style={styles.filterRow}>
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.id;
@@ -197,14 +197,23 @@ export const DownloadsScreen: React.FC = () => {
                   setFilter(tab.id);
                 }}
                 style={[
-                  styles.filterPill,
+                  styles.filterTab,
                   {
-                    backgroundColor: active ? colors.accent : colors.surface,
-                    borderColor: active ? colors.accent : colors.border,
+                    backgroundColor: active
+                      ? isDark
+                        ? colors.ctaBg
+                        : colors.ink
+                      : colors.surfaceMuted,
                   },
                 ]}
               >
-                <AppText variant="meta" weight="semiBold" tone={active ? 'inverse' : 'secondary'}>
+                <AppText
+                  variant="meta"
+                  weight="semiBold"
+                  style={{
+                    color: active ? '#FFFFFF' : colors.inkSecondary,
+                  }}
+                >
                   {tab.label}
                 </AppText>
               </Pressable>
@@ -222,7 +231,7 @@ export const DownloadsScreen: React.FC = () => {
           >
             <Trash2 size={14} color={colors.inkMuted} strokeWidth={1.85} />
             <AppText variant="meta" weight="medium" tone="muted">
-              Clear failed & cancelled
+              Clear failed &amp; cancelled
             </AppText>
           </Pressable>
         )}
@@ -234,17 +243,17 @@ export const DownloadsScreen: React.FC = () => {
         stickySectionHeadersEnabled={false}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: Math.max(insets.bottom, SPACE.md) + FLOATING_DOCK_CLEARANCE },
+          { paddingBottom: Math.max(insets.bottom, SPACE.md) + BOTTOM_BAR_CLEARANCE },
         ]}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderSectionHeader={({ section }) => (
-          <AppText variant="meta" weight="semiBold" tone="secondary" style={styles.sectionTitle}>
+          <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionTitle}>
             {section.title}
           </AppText>
         )}
-        renderItem={({ item }) => (
+        renderItem={({ item, index, section }) => (
           <DownloadCard
             item={item}
+            showDivider={index < section.data.length - 1}
             onPlay={itemActions.handlePlay}
             onCancel={itemActions.handleCancel}
             onRetry={itemActions.handleRetry}
@@ -253,23 +262,20 @@ export const DownloadsScreen: React.FC = () => {
           />
         )}
         ListEmptyComponent={
-          <View
-            style={[
-              styles.emptyState,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
+          <View style={[styles.emptyState, { borderTopColor: colors.hairline }]}>
             <View style={[styles.emptyIconWell, { backgroundColor: colors.surfaceMuted }]}>
-              <FolderOpen size={22} color={colors.inkMuted} strokeWidth={1.75} />
+              <FolderOpen size={20} color={colors.inkSecondary} strokeWidth={1.8} />
             </View>
-            <AppText variant="body" weight="semiBold">
-              {query.trim() ? 'No matching files' : 'No offline media yet'}
-            </AppText>
-            <AppText variant="meta" tone="secondary" style={styles.emptySubtitle}>
-              {query.trim()
-                ? 'Try a different keyword or clear the active filter.'
-                : 'Downloaded videos and audio tracks will appear here for offline playback.'}
-            </AppText>
+            <View style={styles.flexOne}>
+              <AppText variant="body" weight="semiBold">
+                {query.trim() ? 'No matching files' : 'No offline media yet'}
+              </AppText>
+              <AppText variant="meta" tone="secondary">
+                {query.trim()
+                  ? 'Try a different keyword or clear the active filter.'
+                  : 'Swipe right to Home to paste a link and save videos or audio offline.'}
+              </AppText>
+            </View>
           </View>
         }
       />
@@ -293,7 +299,7 @@ const styles = StyleSheet.create({
   },
   headerWrap: {
     paddingHorizontal: SPACE.md,
-    paddingBottom: SPACE.sm + 4,
+    paddingBottom: SPACE.sm,
     gap: SPACE.md,
   },
   topRow: {
@@ -301,15 +307,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  metricCol: {
+    gap: 2,
+  },
+  metricValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: SPACE.sm,
+  },
   headerActions: {
     flexDirection: 'row',
     gap: SPACE.sm,
   },
   iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -331,11 +344,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACE.sm,
   },
-  filterPill: {
+  filterTab: {
     flex: 1,
-    height: 36,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
+    height: 38,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -347,33 +359,27 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: SPACE.md,
-    paddingBottom: SPACE.xl,
   },
   sectionTitle: {
-    marginTop: SPACE.sm,
-    marginBottom: SPACE.sm,
-  },
-  separator: {
-    height: SPACE.sm + 2,
+    marginTop: SPACE.md,
+    marginBottom: SPACE.xs,
   },
   emptyState: {
-    marginTop: SPACE.lg,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    padding: SPACE.lg,
+    marginTop: SPACE.md,
+    paddingVertical: SPACE.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACE.sm,
+    gap: SPACE.sm + 4,
   },
   emptyIconWell: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACE.xs,
   },
-  emptySubtitle: {
-    textAlign: 'center',
-    maxWidth: 260,
+  flexOne: {
+    flex: 1,
   },
 });

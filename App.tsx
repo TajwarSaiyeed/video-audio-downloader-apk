@@ -11,10 +11,19 @@ import * as NativeSplash from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import type React from 'react';
-import { useEffect } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  Animated,
+  BackHandler,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BottomNav } from '@/components/BottomNav';
+import { APP_TABS, BottomNav } from '@/components/BottomNav';
 import { OfflineAudioBar } from '@/components/OfflineAudioBar';
 import { OfflineVideoModal } from '@/components/OfflineVideoModal';
 import { ToastBanner } from '@/components/ToastBanner';
@@ -29,8 +38,38 @@ import { useTheme } from '@/theme/use-theme';
 
 const AppShell: React.FC = () => {
   const { colors, isDark } = useTheme();
+  const { width } = useWindowDimensions();
   const activeTab = useNavigationStore((s) => s.activeTab);
   const setTab = useNavigationStore((s) => s.setTab);
+
+  const pagerRef = useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const currentIndexRef = useRef(0);
+
+  const pageWidth = Math.max(width, 1);
+  const scrollProgress = useMemo(() => Animated.divide(scrollX, pageWidth), [scrollX, pageWidth]);
+
+  const scrollToIndex = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(APP_TABS.length - 1, index));
+      currentIndexRef.current = clamped;
+      const nextTab = APP_TABS[clamped].id;
+      if (useNavigationStore.getState().activeTab !== nextTab) {
+        setTab(nextTab);
+      }
+      pagerRef.current?.scrollTo({ x: clamped * pageWidth, y: 0, animated: true });
+    },
+    [pageWidth, setTab]
+  );
+
+  // Keep pager synced when navigation is triggered programmatically (e.g., "See all" or Share intent)
+  useEffect(() => {
+    const targetIdx = APP_TABS.findIndex((t) => t.id === activeTab);
+    if (targetIdx >= 0 && targetIdx !== currentIndexRef.current) {
+      currentIndexRef.current = targetIdx;
+      pagerRef.current?.scrollTo({ x: targetIdx * pageWidth, y: 0, animated: true });
+    }
+  }, [activeTab, pageWidth]);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);
@@ -45,24 +84,66 @@ const AppShell: React.FC = () => {
         return true;
       }
       if (useNavigationStore.getState().activeTab !== 'home') {
-        setTab('home');
+        scrollToIndex(0);
         return true;
       }
       return false;
     });
     return () => sub.remove();
-  }, [setTab]);
+  }, [scrollToIndex]);
+
+  const handleMomentumEnd = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const offsetX = event.nativeEvent.contentOffset.x;
+      const settledIndex = Math.round(offsetX / pageWidth);
+      const clamped = Math.max(0, Math.min(APP_TABS.length - 1, settledIndex));
+      currentIndexRef.current = clamped;
+      const settledTab = APP_TABS[clamped].id;
+      if (useNavigationStore.getState().activeTab !== settledTab) {
+        setTab(settledTab);
+      }
+    },
+    [pageWidth, setTab]
+  );
+
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+        useNativeDriver: true,
+      }),
+    [scrollX]
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View style={styles.stage}>
-        {activeTab === 'home' && <HomeScreen />}
-        {activeTab === 'downloads' && <DownloadsScreen />}
-        {activeTab === 'settings' && <SettingsScreen />}
-      </View>
+
+      <Animated.ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        overScrollMode="never"
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+        onMomentumScrollEnd={handleMomentumEnd}
+        keyboardShouldPersistTaps="handled"
+        style={styles.pager}
+      >
+        <View style={[styles.page, { width: pageWidth }]}>
+          <HomeScreen />
+        </View>
+        <View style={[styles.page, { width: pageWidth }]}>
+          <DownloadsScreen />
+        </View>
+        <View style={[styles.page, { width: pageWidth }]}>
+          <SettingsScreen />
+        </View>
+      </Animated.ScrollView>
+
       <OfflineAudioBar />
-      <BottomNav />
+      <BottomNav scrollProgress={scrollProgress} onSelectIndex={scrollToIndex} />
       <OfflineVideoModal />
       <ToastBanner />
     </View>
@@ -130,11 +211,14 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  stage: {
+  pager: {
+    flex: 1,
+  },
+  page: {
     flex: 1,
   },
   bootFallback: {
     flex: 1,
-    backgroundColor: '#0A0F0D',
+    backgroundColor: '#0B0E0D',
   },
 });

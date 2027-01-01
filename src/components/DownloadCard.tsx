@@ -1,14 +1,5 @@
 import { Image } from 'expo-image';
-import {
-  CheckCircle2,
-  Film,
-  MoreVertical,
-  Music2,
-  Play,
-  RotateCw,
-  Trash2,
-  X,
-} from 'lucide-react-native';
+import { Film, MoreHorizontal, Music2, RotateCw, Trash2, X } from 'lucide-react-native';
 import type React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { RADIUS, SPACE } from '@/theme/tokens';
@@ -19,6 +10,7 @@ import { AppText } from './AppText';
 
 interface DownloadCardProps {
   item: DownloadRecord;
+  showDivider?: boolean;
   onPlay: (item: DownloadRecord) => void;
   onCancel: (id: string) => void;
   onRetry: (id: string) => void;
@@ -37,22 +29,23 @@ function isInFlight(status: DownloadRecord['status']): boolean {
   );
 }
 
-function phaseText(item: DownloadRecord): string {
+function phaseLabel(item: DownloadRecord): string {
   if (item.status === 'queued') return 'Queued';
   if (item.status === 'preparing') return 'Connecting';
   if (item.status === 'merging') return 'Merging MP4';
-  if (item.status === 'converting') return 'Converting audio';
+  if (item.status === 'converting') return 'Extracting';
   if (item.status === 'finalizing') return 'Finishing';
-  const parts = [`${Math.round(item.progress)}%`];
-  if (item.speed) parts.push(item.speed);
-  else if (item.totalSizeText) parts.push(item.totalSizeText);
-  const eta = formatEta(item.etaSeconds);
-  if (eta) parts.push(eta);
-  return parts.join(' · ');
+  return item.speed || formatEta(item.etaSeconds) || 'Downloading';
 }
 
+/**
+ * Clean RedotPay-inspired transaction row for media items:
+ * Open breathable layout with crisp left media thumbnail, title + format/source subtitle,
+ * right-aligned tabular file size + green Saved / live progress status, and whisper hairline divider.
+ */
 export const DownloadCard: React.FC<DownloadCardProps> = ({
   item,
+  showDivider = true,
   onPlay,
   onCancel,
   onRetry,
@@ -64,7 +57,7 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
   const failed = item.status === 'failed' || item.status === 'cancelled';
   const completed = item.status === 'completed';
 
-  const handleCardPress = () => {
+  const handlePress = () => {
     if (completed) {
       onPlay(item);
     } else if (failed) {
@@ -74,14 +67,15 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
 
   return (
     <Pressable
-      onPress={handleCardPress}
+      onPress={handlePress}
+      onLongPress={() => completed && onMore(item)}
       style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          opacity: pressed && (completed || failed) ? 0.92 : 1,
+        styles.row,
+        showDivider && {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.hairline,
         },
+        pressed && { backgroundColor: colors.surfaceMuted },
       ]}
     >
       <View style={[styles.thumbBox, { backgroundColor: colors.surfaceMuted }]}>
@@ -90,47 +84,22 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
             source={{ uri: item.thumbnail }}
             style={styles.thumbImage}
             contentFit="cover"
-            transition={160}
+            transition={140}
           />
         ) : item.mode === 'audio' ? (
-          <Music2 size={22} color={colors.accent} strokeWidth={1.75} />
+          <Music2 size={20} color={colors.accent} strokeWidth={1.85} />
         ) : (
-          <Film size={22} color={colors.inkMuted} strokeWidth={1.75} />
-        )}
-
-        {item.duration > 0 && (
-          <View style={[styles.durationPill, { backgroundColor: colors.badgeOverlay }]}>
-            <AppText
-              variant="meta"
-              weight="semiBold"
-              tabular
-              style={[styles.durationText, { color: colors.badgeOverlayText }]}
-            >
-              {formatDuration(item.duration)}
-            </AppText>
-          </View>
+          <Film size={20} color={colors.inkSecondary} strokeWidth={1.85} />
         )}
       </View>
 
-      <View style={styles.content}>
-        <View style={styles.titleRow}>
-          <AppText variant="body" weight="semiBold" numberOfLines={1} style={styles.title}>
-            {item.title}
-          </AppText>
-          {completed && (
-            <Pressable
-              onPress={() => onMore(item)}
-              hitSlop={10}
-              accessibilityLabel="File actions"
-              style={styles.iconHit}
-            >
-              <MoreVertical size={17} color={colors.inkMuted} strokeWidth={1.75} />
-            </Pressable>
-          )}
-        </View>
+      <View style={styles.middle}>
+        <AppText variant="body" weight="semiBold" numberOfLines={1}>
+          {item.title}
+        </AppText>
 
         {active ? (
-          <View style={styles.progressBlock}>
+          <View style={styles.progressWrap}>
             <View style={[styles.progressTrack, { backgroundColor: colors.progressTrack }]}>
               <View
                 style={[
@@ -142,91 +111,78 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
                 ]}
               />
             </View>
-            <View style={styles.progressFooter}>
-              <AppText
-                variant="meta"
-                weight="medium"
-                tone="secondary"
-                tabular
-                numberOfLines={1}
-                style={styles.flexOne}
-              >
-                {phaseText(item)}
-              </AppText>
-              <Pressable
-                onPress={() => onCancel(item.id)}
-                hitSlop={8}
-                accessibilityLabel="Cancel download"
-                style={[styles.circleAction, { backgroundColor: colors.surfaceMuted }]}
-              >
-                <X size={14} color={colors.inkSecondary} strokeWidth={2} />
-              </Pressable>
-            </View>
+            <AppText variant="meta" tone="secondary" tabular numberOfLines={1}>
+              {phaseLabel(item)}
+            </AppText>
           </View>
         ) : failed ? (
-          <View style={styles.failedRow}>
-            <AppText variant="meta" tone="danger" numberOfLines={1} style={styles.flexOne}>
-              {item.errorMessage || 'Download interrupted'}
-            </AppText>
-            <View style={styles.inlineActions}>
-              <Pressable
-                onPress={() => onRetry(item.id)}
-                hitSlop={8}
-                accessibilityLabel="Retry download"
-                style={[styles.circleAction, { backgroundColor: colors.accentSoft }]}
-              >
-                <RotateCw size={14} color={colors.accent} strokeWidth={2} />
-              </Pressable>
-              <Pressable
-                onPress={() => onDelete(item.id)}
-                hitSlop={8}
-                accessibilityLabel="Remove record"
-                style={[styles.circleAction, { backgroundColor: colors.dangerSoft }]}
-              >
-                <Trash2 size={14} color={colors.danger} strokeWidth={1.9} />
-              </Pressable>
-            </View>
-          </View>
+          <AppText variant="meta" tone="danger" numberOfLines={1}>
+            {item.errorMessage || 'Download interrupted'}
+          </AppText>
         ) : (
-          <View style={styles.completedFooter}>
-            <View style={styles.metaStack}>
-              <View style={styles.metaLine}>
-                <View style={[styles.formatBadge, { backgroundColor: colors.surfaceMuted }]}>
-                  <AppText
-                    variant="meta"
-                    weight="semiBold"
-                    tone="primary"
-                    style={styles.formatText}
-                  >
-                    {item.extension.toUpperCase()} · {item.qualityLabel}
-                  </AppText>
-                </View>
-                <AppText variant="meta" weight="medium" tone="secondary" tabular>
-                  {formatBytes(item.fileSizeBytes)}
-                </AppText>
-              </View>
-              <View style={styles.uploaderRow}>
-                <CheckCircle2 size={12} color={colors.success} strokeWidth={2.2} />
-                <AppText variant="meta" tone="muted" numberOfLines={1} style={styles.flexOne}>
-                  {item.uploader || platformLabel(item.platform)}
-                </AppText>
-              </View>
-            </View>
+          <AppText variant="meta" tone="muted" tabular numberOfLines={1}>
+            {[
+              `${item.extension.toUpperCase()} ${item.qualityLabel}`,
+              item.duration > 0 ? formatDuration(item.duration) : null,
+              item.uploader || platformLabel(item.platform),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </AppText>
+        )}
+      </View>
 
+      <View style={styles.right}>
+        {active ? (
+          <View style={styles.rightInline}>
+            <AppText variant="body" weight="semiBold" tone="accent" tabular>
+              {Math.round(item.progress)}%
+            </AppText>
             <Pressable
-              onPress={() => onPlay(item)}
+              onPress={() => onCancel(item.id)}
               hitSlop={8}
-              accessibilityLabel={`Play ${item.title}`}
-              style={[styles.playButton, { backgroundColor: colors.accentSoft }]}
+              accessibilityLabel="Cancel download"
+              style={[styles.iconAction, { backgroundColor: colors.surfaceMuted }]}
             >
-              <Play
-                size={15}
-                color={colors.accent}
-                fill={colors.accent}
-                style={{ marginLeft: 1.5 }}
-              />
+              <X size={14} color={colors.inkSecondary} strokeWidth={2} />
             </Pressable>
           </View>
+        ) : failed ? (
+          <View style={styles.rightInline}>
+            <Pressable
+              onPress={() => onRetry(item.id)}
+              hitSlop={8}
+              accessibilityLabel="Retry download"
+              style={[styles.iconAction, { backgroundColor: colors.accentSoft }]}
+            >
+              <RotateCw size={14} color={colors.accent} strokeWidth={2} />
+            </Pressable>
+            <Pressable
+              onPress={() => onDelete(item.id)}
+              hitSlop={8}
+              accessibilityLabel="Remove record"
+              style={[styles.iconAction, { backgroundColor: colors.dangerSoft }]}
+            >
+              <Trash2 size={14} color={colors.danger} strokeWidth={1.9} />
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => onMore(item)}
+            hitSlop={8}
+            accessibilityLabel={`Options for ${item.title}`}
+            style={styles.rightColumn}
+          >
+            <View style={styles.sizeRow}>
+              <AppText variant="body" weight="semiBold" tabular>
+                {formatBytes(item.fileSizeBytes)}
+              </AppText>
+              <MoreHorizontal size={15} color={colors.inkMuted} strokeWidth={1.8} />
+            </View>
+            <AppText variant="meta" weight="medium" tone="success">
+              Saved
+            </AppText>
+          </Pressable>
         )}
       </View>
     </Pressable>
@@ -234,18 +190,18 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
 };
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: SPACE.sm + 4,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
+    paddingVertical: SPACE.sm + 6,
+    paddingHorizontal: SPACE.xs,
     gap: SPACE.sm + 4,
+    borderRadius: RADIUS.sm,
   },
   thumbBox: {
-    width: 96,
-    height: 64,
-    borderRadius: RADIUS.md - 2,
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -254,107 +210,46 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  durationPill: {
-    position: 'absolute',
-    right: 4,
-    bottom: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 5,
-  },
-  durationText: {
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  content: {
+  middle: {
     flex: 1,
-    gap: 6,
+    gap: 4,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.xs,
-  },
-  title: {
-    flex: 1,
-  },
-  iconHit: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  progressBlock: {
-    gap: 6,
+  progressWrap: {
+    gap: 4,
+    marginTop: 2,
   },
   progressTrack: {
-    height: 5,
-    borderRadius: 3,
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 2,
   },
-  progressFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.sm,
-  },
-  failedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.sm,
-  },
-  inlineActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.xs + 2,
-  },
-  circleAction: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
+  right: {
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  completedFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACE.sm,
+  rightColumn: {
+    alignItems: 'flex-end',
+    gap: 2,
   },
-  metaStack: {
-    flex: 1,
-    gap: 4,
-  },
-  metaLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.sm,
-  },
-  formatBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  formatText: {
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  uploaderRow: {
+  sizeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
-  playButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  rightInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+  },
+  iconAction: {
+    width: 30,
+    height: 30,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  flexOne: {
-    flex: 1,
   },
 });
