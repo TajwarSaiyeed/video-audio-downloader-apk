@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.apk
+*.aab
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.DS_Store
+rust/vidsave-core/target/
+modules/ytdlp-bridge/android/src/main/jniLibs/
+.pnpm-store/
