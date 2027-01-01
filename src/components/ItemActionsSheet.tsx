@@ -2,6 +2,7 @@ import { Copy, FolderDown, Play, Share2, Trash2, X } from 'lucide-react-native';
 import type React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '@/messages';
 import { RADIUS, SPACE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { DownloadRecord } from '@/types/media';
@@ -28,6 +29,7 @@ export const ItemActionsSheet: React.FC<ItemActionsSheetProps> = ({
   onDelete,
 }) => {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
 
   if (!item) return null;
@@ -35,35 +37,35 @@ export const ItemActionsSheet: React.FC<ItemActionsSheetProps> = ({
   const actions = [
     {
       id: 'play',
-      label: 'Play offline',
+      label: t.sheets.playOffline,
       icon: Play,
       danger: false,
       run: () => onPlay(item),
     },
     {
       id: 'gallery',
-      label: item.mode === 'audio' ? 'Save audio to device storage' : 'Save video to gallery',
+      label: item.mode === 'audio' ? t.sheets.saveAudioToStorage : t.sheets.saveToGallery,
       icon: FolderDown,
       danger: false,
       run: () => onSaveToGallery(item),
     },
     {
       id: 'share',
-      label: 'Share offline file',
+      label: t.sheets.shareFile,
       icon: Share2,
       danger: false,
       run: () => onShare(item),
     },
     {
       id: 'copy',
-      label: 'Copy source link',
+      label: t.sheets.copyLink,
       icon: Copy,
       danger: false,
       run: () => onCopyUrl(item),
     },
     {
       id: 'delete',
-      label: 'Delete from device',
+      label: t.sheets.deleteFromDevice,
       icon: Trash2,
       danger: true,
       run: () => onDelete(item),

@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Film, MoreHorizontal, Music2, RotateCw, Trash2, X } from 'lucide-react-native';
 import type React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useI18n } from '@/messages';
 import { RADIUS, SPACE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { DownloadRecord } from '@/types/media';
@@ -29,20 +30,6 @@ function isInFlight(status: DownloadRecord['status']): boolean {
   );
 }
 
-function phaseLabel(item: DownloadRecord): string {
-  if (item.status === 'queued') return 'Queued';
-  if (item.status === 'preparing') return 'Connecting';
-  if (item.status === 'merging') return 'Merging MP4';
-  if (item.status === 'converting') return 'Extracting';
-  if (item.status === 'finalizing') return 'Finishing';
-  return item.speed || formatEta(item.etaSeconds) || 'Downloading';
-}
-
-/**
- * Clean RedotPay-inspired transaction row for media items:
- * Open breathable layout with crisp left media thumbnail, title + format/source subtitle,
- * right-aligned tabular file size + green Saved / live progress status, and whisper hairline divider.
- */
 export const DownloadCard: React.FC<DownloadCardProps> = ({
   item,
   showDivider = true,
@@ -53,9 +40,19 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
   onDelete,
 }) => {
   const { colors } = useTheme();
+  const { t, num } = useI18n();
   const active = isInFlight(item.status);
   const failed = item.status === 'failed' || item.status === 'cancelled';
   const completed = item.status === 'completed';
+
+  const statusText = (() => {
+    if (item.status === 'queued') return t.card.queued;
+    if (item.status === 'preparing') return t.card.connecting;
+    if (item.status === 'merging') return t.card.merging;
+    if (item.status === 'converting') return t.card.extracting;
+    if (item.status === 'finalizing') return t.card.finishing;
+    return item.speed || formatEta(item.etaSeconds) || t.card.downloading;
+  })();
 
   const handlePress = () => {
     if (completed) {
@@ -112,22 +109,24 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
               />
             </View>
             <AppText variant="meta" tone="secondary" tabular numberOfLines={1}>
-              {phaseLabel(item)}
+              {num(statusText)}
             </AppText>
           </View>
         ) : failed ? (
           <AppText variant="meta" tone="danger" numberOfLines={1}>
-            {item.errorMessage || 'Download interrupted'}
+            {item.errorMessage || t.card.interrupted}
           </AppText>
         ) : (
           <AppText variant="meta" tone="muted" tabular numberOfLines={1}>
-            {[
-              `${item.extension.toUpperCase()} ${item.qualityLabel}`,
-              item.duration > 0 ? formatDuration(item.duration) : null,
-              item.uploader || platformLabel(item.platform),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            {num(
+              [
+                `${item.extension.toUpperCase()} ${item.qualityLabel}`,
+                item.duration > 0 ? formatDuration(item.duration) : null,
+                item.uploader || platformLabel(item.platform),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            )}
           </AppText>
         )}
       </View>
@@ -136,7 +135,7 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
         {active ? (
           <View style={styles.rightInline}>
             <AppText variant="body" weight="semiBold" tone="accent" tabular>
-              {Math.round(item.progress)}%
+              {num(Math.round(item.progress))}%
             </AppText>
             <Pressable
               onPress={() => onCancel(item.id)}
@@ -175,12 +174,12 @@ export const DownloadCard: React.FC<DownloadCardProps> = ({
           >
             <View style={styles.sizeRow}>
               <AppText variant="body" weight="semiBold" tabular>
-                {formatBytes(item.fileSizeBytes)}
+                {num(formatBytes(item.fileSizeBytes))}
               </AppText>
               <MoreHorizontal size={15} color={colors.inkMuted} strokeWidth={1.8} />
             </View>
             <AppText variant="meta" weight="medium" tone="success">
-              Saved
+              {t.card.saved}
             </AppText>
           </Pressable>
         )}

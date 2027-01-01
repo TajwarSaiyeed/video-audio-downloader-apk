@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/banner.png" alt="VidSave — Offline Video & Audio Downloader for Android" width="100%" />
+  <img src="docs/social-preview.png" alt="VidSave — Offline Video & Audio Downloader for Android" width="100%" />
 </p>
 
 <p align="center">
-  <img src="assets/icon.png" alt="VidSave Logo" width="84" />
+  <img src="docs/logo.png" alt="VidSave Logo" width="84" />
 </p>
 
 <h1 align="center">VidSave</h1>
@@ -36,7 +36,8 @@
 - **Built for Small Offline Files**: Curated hardware-friendly H.264+AAC presets — `360p Saver`, `480p Compact` (default offline pick), `720p HD`, `1080p`, plus `MP3 128k`, `M4A 128k`, and `MP3 320k`.
 - **In-App `yt-dlp` Self-Update**: Refresh extractors anytime from **Settings → Update yt-dlp extractors** without rebuilding the APK.
 - **Native Rust JNI Core (`rust/vidsave-core`)**: Cross-compiled to `libvidsave_core.so` via `cargo-ndk` for URL extraction, tracker stripping (`si`, `igsh`, `fbclid`, `utm_*`), `yt-dlp` progress parsing, and Android-safe filename sanitization (automatically falls back to Kotlin when building without Rust).
-- **Dual Light & Dark Liquid Glass UI**: Strict 8-point grid, 4-step `Plus Jakarta Sans` type scale with `tabular-nums`, frosted Liquid Glass hero platter and floating dock (`expo-blur`), dual-tone ambient light blooms, and zero OS emojis or fake paywalls.
+- **Dual Light & Dark Liquid Glass UI**: Strict 8-point grid, 4-step `Plus Jakarta Sans` type scale with `tabular-nums`, frosted Liquid Glass floating dock (`expo-blur`), horizontal swipe-to-change-page navigation, automatic clipboard link detection, and zero OS emojis or fake paywalls.
+- **Multi-Language Ready (`English`, `বাংলা`, `हिन्दी`, `العربية`)**: Zero-dependency typed message maps in `src/messages/` with instant switching in Settings and Bengali numeral formatting (`০–৯`).
 - **Offline Playback & Android Share Sheet**: Built-in offline video modal (`expo-video`), floating offline audio mini-player (`expo-audio`), Android Gallery export, and **Share → VidSave** intent capture.
 
 ---
