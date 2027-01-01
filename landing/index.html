@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VidSave — Offline Video &amp; Audio Downloader APK</title>
+    <meta
+      name="description"
+      content="Open-source Android APK powered by on-device yt-dlp, FFmpeg, and a native Rust JNI core. Save compact offline videos and crisp audio from 1,000+ sites with zero servers and zero ads."
+    />
+    <meta name="theme-color" content="#07110B" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Navigation -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="VidSave home">
+          <picture>
+            <source srcset="/assets/logo.webp" type="image/webp" />
+            <img
+              src="/assets/logo.png"
+              alt="VidSave logo"
+              width="36"
+              height="36"
+              fetchpriority="high"
+              class="brand-logo"
+            />
+          </picture>
+          <span class="brand-name">VidSave</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#architecture">Architecture</a>
+          <a href="#presets">Offline sizes</a>
+          <a href="#install">Install APK</a>
+          <a
+            href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </nav>
+
+        <a
+          class="header-cta js-apk-link"
+          href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk"
+        >
+          Download APK
+        </a>
+      </div>
+    </header>
+
+    <!-- Full-Bleed Low-Key Hero -->
+    <main id="top">
+      <section class="hero">
+        <div class="hero-ambient" aria-hidden="true"></div>
+        <div class="hero-vignette" aria-hidden="true"></div>
+        <div class="hero-monument" aria-hidden="true">OFFLINE</div>
+
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Open-source Android APK · Zero backend</p>
+            <h1>Save compact videos &amp; audio for true offline playback.</h1>
+            <p class="hero-lead">
+              Built with on-device <strong>yt-dlp</strong>, bundled <strong>FFmpeg</strong>, and a
+              native <strong>Rust JNI</strong> core. Paste any link or tap
+              <em>Share → VidSave</em> to store lightweight H.264 MP4s and crisp MP3/M4A tracks
+              directly on your phone.
+            </p>
+
+            <div class="hero-actions">
+              <a
+                class="btn-primary js-apk-link"
+                href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+                </svg>
+                <span class="js-apk-cta-label">Download Android APK</span>
+              </a>
+
+              <a
+                class="btn-secondary"
+                href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View source
+              </a>
+            </div>
+
+            <dl class="release-strip" aria-label="Latest release metadata">
+              <div>
+                <dt>Release</dt>
+                <dd class="tabular js-release-version">v1.0.0</dd>
+              </div>
+              <div>
+                <dt>Engine</dt>
+                <dd>yt-dlp · FFmpeg · Rust</dd>
+              </div>
+              <div>
+                <dt>Package</dt>
+                <dd class="tabular js-release-size">Android arm64 APK</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Interactive Dual-Theme Device Stage -->
+          <div class="hero-stage">
+            <div class="stage-controls" role="group" aria-label="Preview app theme">
+              <button type="button" class="stage-pill is-active" data-preview-theme="dark">
+                Dark screen
+              </button>
+              <button type="button" class="stage-pill" data-preview-theme="light">
+                Light screen
+              </button>
+            </div>
+
+            <div class="phone-frame" data-theme="dark" id="phonePreview">
+              <div class="phone-status">
+                <span class="tabular">9:41</span>
+                <span class="status-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </span>
+              </div>
+
+              <div class="phone-topbar">
+                <div class="phone-brand">
+                  <picture>
+                    <source srcset="/assets/logo.webp" type="image/webp" />
+                    <img src="/assets/logo.png" alt="" width="28" height="28" aria-hidden="true" />
+                  </picture>
+                  <div>
+                    <div class="phone-title">VidSave</div>
+                    <div class="phone-sub">Offline video &amp; audio</div>
+                  </div>
+                </div>
+                <span class="phone-theme-dot" aria-hidden="true"></span>
+              </div>
+
+              <div class="phone-card">
+                <div class="phone-input">
+                  <span class="phone-url">youtu.be/dQw4w9WgXcQ</span>
+                  <span class="phone-paste">Paste</span>
+                </div>
+
+                <div class="phone-seg">
+                  <span class="seg-active">Video</span>
+                  <span>Audio</span>
+                </div>
+
+                <div class="phone-presets">
+                  <span>360p</span>
+                  <span class="preset-active">480p</span>
+                  <span>720p</span>
+                  <span>1080p</span>
+                </div>
+
+                <div class="phone-cta">Fetch &amp; download</div>
+              </div>
+
+              <div class="phone-section-head">
+                <span>Recent downloads</span>
+                <span class="phone-link">See all</span>
+              </div>
+
+              <div class="phone-row">
+                <div class="row-thumb">
+                  <span class="row-dur tabular">08:23</span>
+                </div>
+                <div class="row-body">
+                  <div class="row-title">Rust JNI on Android Explained</div>
+                  <div class="row-bar">
+                    <span style="width: 72%"></span>
+                  </div>
+                  <div class="row-meta tabular">72% · 3.4 MB/s · 4s left</div>
+                </div>
+              </div>
+
+              <div class="phone-row">
+                <div class="row-thumb row-thumb-audio">
+                  <span class="row-dur tabular">14:10</span>
+                </div>
+                <div class="row-body">
+                  <div class="row-title">Offline Audio Lecture Mix</div>
+                  <div class="row-meta tabular">MP3 128k · 13.8 MB · Saved</div>
+                </div>
+              </div>
+
+              <div class="phone-nav" aria-hidden="true">
+                <span class="nav-active">Home</span>
+                <span>Downloads</span>
+                <span>Settings</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exploded Architecture View -->
+      <section class="section section-light" id="architecture">
+        <div class="container">
+          <div class="section-intro scroll-reveal">
+            <p class="eyebrow eyebrow-dark">Exploded architecture</p>
+            <h2>Every layer runs locally on your phone.</h2>
+            <p class="section-sub">
+              Inspect the four layers bundled inside the APK. No cloud proxy, no rate-limited API
+              keys, and no subscription paywalls.
+            </p>
+          </div>
+
+          <div class="exploded-grid">
+            <div class="layer-stack" role="tablist" aria-label="Architecture layers">
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="arch-layer is-active"
+                data-layer="0"
+              >
+                <span class="layer-index tabular">01</span>
+                <span class="layer-name">React Native · Expo SDK 58</span>
+                <span class="layer-tag">Dual Light &amp; Dark UI</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="arch-layer"
+                data-layer="1"
+              >
+                <span class="layer-index tabular">02</span>
+                <span class="layer-name">Rust JNI Native Core</span>
+                <span class="layer-tag">libvidsave_core.so</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="arch-layer"
+                data-layer="2"
+              >
+                <span class="layer-index tabular">03</span>
+                <span class="layer-name">On-Device yt-dlp + FFmpeg</span>
+                <span class="layer-tag">Self-updating extractors</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="arch-layer"
+                data-layer="3"
+              >
+                <span class="layer-index tabular">04</span>
+                <span class="layer-name">Offline Media Vault</span>
+                <span class="layer-tag">FileSystem + Gallery Export</span>
+              </button>
+            </div>
+
+            <div class="layer-inspector scroll-reveal" id="layerInspector" aria-live="polite">
+              <div class="inspector-badge tabular" id="inspectorStep">Layer 01 / 04</div>
+              <h3 id="inspectorTitle">React Native · Expo SDK 58</h3>
+              <p id="inspectorDesc">
+                Built on a strict 8-point grid and 4-step typography scale with instant Light, Dark,
+                and System themes. Includes a built-in offline video player, persistent docked audio
+                mini-player, and native Android Share sheet integration.
+              </p>
+              <ul class="inspector-specs" id="inspectorSpecs">
+                <li>Zero ads, zero trackers, zero fake premium upsells</li>
+                <li>Native Share → VidSave intent capture from any browser or app</li>
+                <li>Dedicated offline library with search, filter pills, and size sorting</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Offline Presets Table -->
+      <section class="section section-tint" id="presets">
+        <div class="container">
+          <div class="section-intro scroll-reveal">
+            <p class="eyebrow eyebrow-dark">Small offline files</p>
+            <h2>Sized for mobile storage &amp; metered data.</h2>
+            <p class="section-sub">
+              Typical file footprint for a 10-minute clip using hardware-friendly H.264 MP4 and
+              compact AAC/MP3 audio presets.
+            </p>
+          </div>
+
+          <div class="table-wrap scroll-reveal">
+            <table class="preset-table">
+              <thead>
+                <tr>
+                  <th>Preset</th>
+                  <th>Container &amp; Codec</th>
+                  <th>10-min Footprint</th>
+                  <th>Best For</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>360p Saver</strong></td>
+                  <td>MP4 · H.264 + AAC</td>
+                  <td class="tabular">~40 MB</td>
+                  <td>Tightest storage &amp; slow cellular connections</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>
+                    <strong>480p Compact</strong>
+                    <span class="inline-badge">Default</span>
+                  </td>
+                  <td>MP4 · H.264 + AAC</td>
+                  <td class="tabular">~72 MB</td>
+                  <td>Sharp on phones with minimal storage cost</td>
+                </tr>
+                <tr>
+                  <td><strong>720p HD</strong></td>
+                  <td>MP4 · H.264 + AAC</td>
+                  <td class="tabular">~140 MB</td>
+                  <td>Tutorials, code walkthroughs &amp; slides</td>
+                </tr>
+                <tr>
+                  <td><strong>MP3 128k / M4A</strong></td>
+                  <td>MP3 or Native AAC</td>
+                  <td class="tabular">~9.5 MB</td>
+                  <td>Podcasts, lectures, talks &amp; background listening</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Install & Self-Update Band -->
+      <section class="section section-dark" id="install">
+        <div class="container install-grid">
+          <div class="install-copy scroll-reveal">
+            <p class="eyebrow">Direct Android install</p>
+            <h2>Install once. Update yt-dlp inside the app.</h2>
+            <p class="hero-lead">
+              Every merge to <code>main</code> builds a fresh <code>arm64-v8a</code> release APK on
+              GitHub Actions with Rust JNI, <code>yt-dlp</code>, and <code>FFmpeg</code> bundled.
+              Keep extractors current anytime from <strong>Settings → Update yt-dlp</strong>.
+            </p>
+
+            <div class="hero-actions">
+              <a
+                class="btn-primary js-apk-link"
+                href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+                </svg>
+                <span class="js-apk-cta-label">Download vidsave.apk</span>
+              </a>
+
+              <a
+                class="btn-secondary"
+                href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                All releases
+              </a>
+            </div>
+          </div>
+
+          <ol class="install-steps scroll-reveal">
+            <li>
+              <span class="step-num tabular">1</span>
+              <div>
+                <h3>Download the APK</h3>
+                <p>Grab the latest signed <code>vidsave.apk</code> directly from GitHub Releases.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num tabular">2</span>
+              <div>
+                <h3>Allow install from browser</h3>
+                <p>Open the downloaded file on Android 8+ and confirm installation.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num tabular">3</span>
+              <div>
+                <h3>Paste or Share any link</h3>
+                <p>Pick your offline size preset and watch or listen completely offline.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img
+            src="/assets/logo.png"
+            alt="VidSave"
+            width="24"
+            height="24"
+            loading="lazy"
+          />
+          <span>VidSave · Open-source offline media downloader</span>
+        </div>
+        <div class="footer-links">
+          <a
+            href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Source Code
+          </a>
+          <a
+            href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Releases
+          </a>
+          <a
+            href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report Issue
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

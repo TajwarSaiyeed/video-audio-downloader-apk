@@ -1,0 +1,154 @@
+name: Android Release APK
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'landing/**'
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
+    inputs:
+      include_rust:
+        description: Compile Rust JNI core into APK
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node (LTS)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Get pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent 2>/dev/null || echo ~/.local/share/pnpm/store/v11)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Java 17 (LTS)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0 ndk;27.1.12297006 cmake;3.22.1 platform-tools"
+
+      - name: Setup Rust stable (Android arm64)
+        if: ${{ inputs.include_rust != false }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust build
+        if: ${{ inputs.include_rust != false }}
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/vidsave-core
+
+      - name: Install cargo-ndk (prebuilt)
+        if: ${{ inputs.include_rust != false }}
+        uses: taiki-e/install-action@cargo-ndk
+
+      - name: Compile Rust JNI core (arm64-v8a)
+        if: ${{ inputs.include_rust != false }}
+        working-directory: rust/vidsave-core
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.1.12297006
+        run: |
+          mkdir -p ../../modules/ytdlp-bridge/android/src/main/jniLibs
+          cargo ndk \
+            -t arm64-v8a \
+            --platform 24 \
+            -o ../../modules/ytdlp-bridge/android/src/main/jniLibs \
+            build --release
+          ls -lh ../../modules/ytdlp-bridge/android/src/main/jniLibs/arm64-v8a/
+
+      - name: Expo prebuild (android)
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Make gradlew executable
+        working-directory: android
+        run: chmod +x ./gradlew
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.1.12297006
+        run: ./gradlew assembleRelease --no-daemon --stacktrace --build-cache -PreactNativeArchitectures=arm64-v8a
+
+      - name: Locate APK & metadata
+        id: apk
+        run: |
+          APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          cp "$APK_PATH" vidsave.apk
+          echo "path=vidsave.apk" >> "$GITHUB_OUTPUT"
+          VERSION=$(node -p "require('./app.json').expo.version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          SIZE_MB=$(awk "BEGIN {printf \"%.1f\", $(stat -c%s vidsave.apk)/1048576}")
+          echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidsave-${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.short_sha }}.apk
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.short_sha }}
+          name: VidSave v${{ steps.apk.outputs.version }} (${{ steps.apk.outputs.short_sha }})
+          body: |
+            Automated Android release APK built from commit `${{ github.sha }}`.
+
+            - **Architecture:** `arm64-v8a`
+            - **APK Size:** `${{ steps.apk.outputs.size_mb }} MB`
+            - **Bundled Engines:** On-device `yt-dlp` + `FFmpeg` + native **Rust JNI** core
+          files: ${{ steps.apk.outputs.path }}
+          draft: false
+          prerelease: false
+          make_latest: true

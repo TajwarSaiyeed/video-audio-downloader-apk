@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "VidSave",
+    "slug": "vidsave",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F6F8F7",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vidsave.offline"
+    },
+    "android": {
+      "package": "com.vidsave.offline",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_AUDIO",
+        "WRITE_EXTERNAL_STORAGE",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
+      "expo-video",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow VidSave to save downloaded videos to your gallery.",
+          "savePhotosPermission": "Allow VidSave to export downloaded videos and audio to your device storage.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F8F7",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0A0F0D"
+          }
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "style": "auto"
+        }
+      ],
+      "expo-asset",
+      "expo-font",
+      "expo-image",
+      "./plugins/with-ytdlp-android"
+    ]
+  }
+}
