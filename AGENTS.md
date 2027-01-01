@@ -35,7 +35,8 @@ Open-source offline video & audio downloader Android app (**Expo SDK 58**, **Rea
 
 ## Native Engine (`yt-dlp` + `FFmpeg` + Rust JNI)
 - `modules/ytdlp-bridge/` is a local autolinked Android Expo Module wrapping `io.github.junkfood02.youtubedl-android:library:0.18.1` and `:ffmpeg:0.18.1`.
-- `plugins/with-ytdlp-android.js` configures `packaging { jniLibs { useLegacyPackaging = true } }` (never explicit `android:extractNativeLibs="true"` in `AndroidManifest.xml`, which AGP 9 / Gradle 9 rejects at `:app:packageRelease`), JitPack/Maven Central repositories, `ACTION_SEND` (`text/plain`) Share intent support, and Android 15 text bounds safety.
+- `plugins/with-ytdlp-android.js` sets `expo.useLegacyPackaging=true` and `android.enableBundleCompression=true` in `gradle.properties` (and defaults `useLegacyPackaging` to `true` in `app/build.gradle`, never explicit `android:extractNativeLibs="true"` in `AndroidManifest.xml`, which AGP 9 rejects at `:app:packageRelease`), plus JitPack/Maven Central repositories, `ACTION_SEND` (`text/plain`) Share intent support, and Android 15 text bounds safety.
+- `modules/ytdlp-bridge/android/consumer-rules.pro` preserves `expo.modules.ytdlpbridge.**` (including `RustMediaCore` native JNI methods) and `com.yausername.**` under Expo SDK 58 R8 release minification.
 - `rust/vidsave-core/` compiles to `libvidsave_core.so` via `cargo-ndk`. `RustMediaCore.kt` loads it automatically via JNI when present and seamlessly falls back to matching Kotlin code when not compiled, so `pnpm run build:apk` never breaks.
 - Expo Go can preview the full Light/Dark UI and navigation, while actual on-device `yt-dlp` downloading requires the compiled Android APK / Development Build.
 

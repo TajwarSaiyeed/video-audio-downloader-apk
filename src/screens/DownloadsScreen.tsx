@@ -183,10 +183,10 @@ export const DownloadsScreen: React.FC = () => {
               {t.downloads.offlineStorage}
             </AppText>
             <View style={styles.metricValueRow}>
-              <AppText variant="display" weight="bold" tabular>
+              <AppText variant="display" weight="bold" tabular numberOfLines={1}>
                 {num(formatBytes(storageBytes))}
               </AppText>
-              <AppText variant="meta" tone="muted" tabular>
+              <AppText variant="meta" tone="muted" tabular numberOfLines={1}>
                 {num(storageFileCount)}{' '}
                 {storageFileCount === 1 ? t.downloads.fileSingular : t.downloads.filePlural}
               </AppText>

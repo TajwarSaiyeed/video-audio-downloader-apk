@@ -174,6 +174,9 @@ class YtDlpBridgeModule : Module() {
           addOption("--no-mtime")
           addOption("--newline")
           addOption("--restrict-filenames")
+          addOption("--socket-timeout", "25")
+          addOption("--retries", "3")
+          addOption("--fragment-retries", "3")
           addOption("-o", templatePath)
 
           if (mode == "audio") {
@@ -291,11 +294,18 @@ class YtDlpBridgeModule : Module() {
     initMutex.withLock {
       if (ytdlpReady) return
       withContext(Dispatchers.IO) {
-        YoutubeDL.getInstance().init(context)
-        ytdlpReady = true
+        try {
+          YoutubeDL.getInstance().init(context)
+          ytdlpReady = true
+          Log.i(TAG, "YoutubeDL initialized cleanly (${resolveYtDlpVersion()})")
+        } catch (e: Throwable) {
+          Log.e(TAG, "YoutubeDL initialization failed", e)
+          throw e
+        }
         try {
           FFmpeg.getInstance().init(context)
           ffmpegReady = true
+          Log.i(TAG, "FFmpeg initialized cleanly")
         } catch (e: Throwable) {
           Log.w(TAG, "FFmpeg initialization skipped or failed", e)
           ffmpegReady = false
