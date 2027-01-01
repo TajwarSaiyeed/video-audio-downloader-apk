@@ -71,30 +71,30 @@ jobs:
           packages: "platforms;android-35 build-tools;35.0.0 ndk;27.1.12297006 cmake;3.22.1 platform-tools"
 
       - name: Setup Rust stable (Android arm64)
-        if: ${{ inputs.include_rust != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.include_rust != false }}
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
 
       - name: Cache Rust build
-        if: ${{ inputs.include_rust != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.include_rust != false }}
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust/vidsave-core
 
       - name: Cache cargo-ndk binary
-        if: ${{ inputs.include_rust != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.include_rust != false }}
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-ndk
           key: cargo-ndk-${{ runner.os }}-v1
 
       - name: Install cargo-ndk
-        if: ${{ inputs.include_rust != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.include_rust != false }}
         run: command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --locked
 
       - name: Compile Rust JNI core (arm64-v8a)
-        if: ${{ inputs.include_rust != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.include_rust != false }}
         working-directory: rust/vidsave-core
         run: |
           NDK_DIR="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME/ndk/"* 2>/dev/null | sort -V | tail -n 1)}"

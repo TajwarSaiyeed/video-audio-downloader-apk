@@ -1,8 +1,11 @@
-import { registerRootComponent } from 'expo';
+import { isRunningInExpoGo, registerRootComponent } from 'expo';
 import * as NativeSplash from 'expo-splash-screen';
 import App from './App';
 
 void NativeSplash.preventAutoHideAsync().catch(() => undefined);
-NativeSplash.setOptions({ fade: true, duration: 220 });
+
+if (!isRunningInExpoGo()) {
+  NativeSplash.setOptions({ fade: true, duration: 220 });
+}
 
 registerRootComponent(App);
