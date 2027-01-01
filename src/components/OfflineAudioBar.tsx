@@ -3,6 +3,7 @@ import { Music2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react-nati
 import type React from 'react';
 import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { usePlayerStore } from '@/store/use-player-store';
 import { RADIUS, SPACE } from '@/theme/tokens';
@@ -10,9 +11,12 @@ import { useTheme } from '@/theme/use-theme';
 import type { DownloadRecord } from '@/types/media';
 import { formatDuration } from '@/utils/formatters';
 import { AppText } from './AppText';
+import { BOTTOM_NAV_HEIGHT } from './BottomNav';
+import { GlassPlatter } from './GlassPlatter';
 
 const ActiveAudioSession: React.FC<{ track: DownloadRecord }> = ({ track }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const openAudio = usePlayerStore((s) => s.openAudio);
   const closeAudio = usePlayerStore((s) => s.closeAudio);
   const records = useDownloadsStore((s) => s.records);
@@ -61,70 +65,71 @@ const ActiveAudioSession: React.FC<{ track: DownloadRecord }> = ({ track }) => {
 
   return (
     <View
+      pointerEvents="box-none"
       style={[
-        styles.bar,
-        {
-          backgroundColor: colors.surfaceElevated,
-          borderColor: colors.border,
-        },
+        styles.wrap,
+        { bottom: Math.max(insets.bottom, SPACE.sm) + BOTTOM_NAV_HEIGHT + SPACE.md },
       ]}
     >
-      <View style={[styles.progressTrack, { backgroundColor: colors.progressTrack }]}>
-        <View
-          style={[
-            styles.progressFill,
-            { backgroundColor: colors.accent, width: `${ratio * 100}%` },
-          ]}
-        />
-      </View>
-
-      <View style={styles.row}>
-        <View style={[styles.artWell, { backgroundColor: colors.accentSoft }]}>
-          <Music2 size={18} color={colors.accent} strokeWidth={2} />
+      <GlassPlatter radius={RADIUS.lg + 4} intensity={isDark ? 38 : 52}>
+        <View style={[styles.progressTrack, { backgroundColor: colors.progressTrack }]}>
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: colors.accent, width: `${ratio * 100}%` },
+            ]}
+          />
         </View>
 
-        <View style={styles.meta}>
-          <AppText variant="body" weight="semiBold" numberOfLines={1}>
-            {track.title}
-          </AppText>
-          <AppText variant="meta" tone="secondary" tabular numberOfLines={1}>
-            {formatDuration(status.currentTime)} / {formatDuration(duration)} · {track.qualityLabel}
-          </AppText>
-        </View>
+        <View style={styles.row}>
+          <View style={[styles.artWell, { backgroundColor: colors.accentSoft }]}>
+            <Music2 size={18} color={colors.accent} strokeWidth={2} />
+          </View>
 
-        <View style={styles.controls}>
-          {hasMultiple && (
-            <Pressable onPress={handlePrev} hitSlop={8} style={styles.ctrlBtn}>
-              <SkipBack size={16} color={colors.inkSecondary} strokeWidth={2} />
-            </Pressable>
-          )}
-          <Pressable
-            onPress={togglePlay}
-            hitSlop={8}
-            accessibilityLabel={status.playing ? 'Pause audio' : 'Play audio'}
-            style={[styles.playBtn, { backgroundColor: colors.accent }]}
-          >
-            {status.playing ? (
-              <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
-            ) : (
-              <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1.5 }} />
+          <View style={styles.meta}>
+            <AppText variant="body" weight="semiBold" numberOfLines={1}>
+              {track.title}
+            </AppText>
+            <AppText variant="meta" tone="secondary" tabular numberOfLines={1}>
+              {formatDuration(status.currentTime)} / {formatDuration(duration)} ·{' '}
+              {track.qualityLabel}
+            </AppText>
+          </View>
+
+          <View style={styles.controls}>
+            {hasMultiple && (
+              <Pressable onPress={handlePrev} hitSlop={8} style={styles.ctrlBtn}>
+                <SkipBack size={16} color={colors.inkSecondary} strokeWidth={2} />
+              </Pressable>
             )}
-          </Pressable>
-          {hasMultiple && (
-            <Pressable onPress={handleNext} hitSlop={8} style={styles.ctrlBtn}>
-              <SkipForward size={16} color={colors.inkSecondary} strokeWidth={2} />
+            <Pressable
+              onPress={togglePlay}
+              hitSlop={8}
+              accessibilityLabel={status.playing ? 'Pause audio' : 'Play audio'}
+              style={[styles.playBtn, { backgroundColor: colors.ctaBg }]}
+            >
+              {status.playing ? (
+                <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
+              ) : (
+                <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1.5 }} />
+              )}
             </Pressable>
-          )}
-          <Pressable
-            onPress={closeAudio}
-            hitSlop={8}
-            accessibilityLabel="Close audio player"
-            style={styles.ctrlBtn}
-          >
-            <X size={16} color={colors.inkMuted} strokeWidth={2} />
-          </Pressable>
+            {hasMultiple && (
+              <Pressable onPress={handleNext} hitSlop={8} style={styles.ctrlBtn}>
+                <SkipForward size={16} color={colors.inkSecondary} strokeWidth={2} />
+              </Pressable>
+            )}
+            <Pressable
+              onPress={closeAudio}
+              hitSlop={8}
+              accessibilityLabel="Close audio player"
+              style={styles.ctrlBtn}
+            >
+              <X size={16} color={colors.inkMuted} strokeWidth={2} />
+            </Pressable>
+          </View>
         </View>
-      </View>
+      </GlassPlatter>
     </View>
   );
 };
@@ -136,12 +141,11 @@ export const OfflineAudioBar: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  bar: {
-    marginHorizontal: SPACE.md,
-    marginBottom: SPACE.sm,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
+  wrap: {
+    position: 'absolute',
+    left: SPACE.md,
+    right: SPACE.md,
+    zIndex: 25,
   },
   progressTrack: {
     height: 3,
@@ -160,7 +164,7 @@ const styles = StyleSheet.create({
   artWell: {
     width: 38,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

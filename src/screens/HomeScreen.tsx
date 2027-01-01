@@ -1,6 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   ArrowRight,
   ClipboardPaste,
@@ -26,10 +25,13 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AmbientBackdrop } from '@/components/AmbientBackdrop';
 import { AppText } from '@/components/AppText';
+import { FLOATING_DOCK_CLEARANCE } from '@/components/BottomNav';
 import { BrandMark } from '@/components/BrandMark';
 import { DownloadCard } from '@/components/DownloadCard';
 import { FormatPickerSheet } from '@/components/FormatPickerSheet';
+import { GlassPlatter } from '@/components/GlassPlatter';
 import { ItemActionsSheet } from '@/components/ItemActionsSheet';
 import { useItemActions } from '@/hooks/use-item-actions';
 import { fetchMediaInfo, normalizeMediaUrl } from '@/services/ytdlp-service';
@@ -42,20 +44,11 @@ import type { DownloadMode, DownloadPresetId, MediaPreviewSession } from '@/type
 import {
   analyzeUrlClient,
   buildFormatOptionsFromInfo,
+  formatBytes,
   getPresetById,
   getPresetsByMode,
   platformLabel,
 } from '@/utils/formatters';
-
-const SUPPORTED_SOURCES = [
-  'YouTube',
-  'Instagram',
-  'TikTok',
-  'Facebook',
-  'X',
-  'SoundCloud',
-  '1,000+ sites',
-];
 
 export const HomeScreen: React.FC = () => {
   const { colors, isDark } = useTheme();
@@ -69,6 +62,8 @@ export const HomeScreen: React.FC = () => {
   const askFormatBeforeDownload = useSettingsStore((s) => s.askFormatBeforeDownload);
 
   const records = useDownloadsStore((s) => s.records);
+  const storageBytes = useDownloadsStore((s) => s.storageBytes);
+  const storageFileCount = useDownloadsStore((s) => s.storageFileCount);
   const enqueueDownload = useDownloadsStore((s) => s.enqueueDownload);
 
   const setTab = useNavigationStore((s) => s.setTab);
@@ -176,7 +171,6 @@ export const HomeScreen: React.FC = () => {
     [askFormatBeforeDownload, enqueueDownload, selectedPreset, showToast, stripTrackers, urlInput]
   );
 
-  // Auto-handle links arriving from Android's native Share → VidSave sheet
   useEffect(() => {
     if (!pendingSharedUrl) return;
     const shared = pendingSharedUrl;
@@ -243,17 +237,15 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <LinearGradient
-        colors={[colors.bgTint, colors.bg]}
-        locations={[0, 1]}
-        style={styles.topWash}
-        pointerEvents="none"
-      />
+      <AmbientBackdrop />
 
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: Math.max(insets.top, SPACE.md) + SPACE.sm },
+          {
+            paddingTop: Math.max(insets.top, SPACE.md) + SPACE.sm,
+            paddingBottom: Math.max(insets.bottom, SPACE.md) + FLOATING_DOCK_CLEARANCE,
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -261,13 +253,15 @@ export const HomeScreen: React.FC = () => {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
-            <BrandMark size={36} />
+            <BrandMark size={40} />
             <View>
               <AppText variant="title" weight="bold">
                 VidSave
               </AppText>
-              <AppText variant="meta" tone="secondary">
-                Offline video & audio
+              <AppText variant="meta" tone="secondary" tabular>
+                {storageFileCount > 0
+                  ? `${storageFileCount} saved · ${formatBytes(storageBytes)}`
+                  : 'Offline video & audio'}
               </AppText>
             </View>
           </View>
@@ -291,7 +285,7 @@ export const HomeScreen: React.FC = () => {
           </Pressable>
         </View>
 
-        {/* Smart clipboard suggestion chip */}
+        {/* Smart clipboard suggestion pill */}
         {clipboardHint && (
           <Pressable
             onPress={() => {
@@ -321,13 +315,8 @@ export const HomeScreen: React.FC = () => {
           </Pressable>
         )}
 
-        {/* Hero Link Capture Platter */}
-        <View
-          style={[
-            styles.captureCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
+        {/* Z1 Liquid Glass Hero Platter (R_outer = 28, padding = 16 -> R_inner = 12) */}
+        <GlassPlatter radius={28} style={styles.heroPlatter} contentStyle={styles.captureInner}>
           {/* URL Input */}
           <View
             style={[
@@ -374,7 +363,7 @@ export const HomeScreen: React.FC = () => {
             )}
           </View>
 
-          {/* Mode Toggle: Video / Audio */}
+          {/* Segmented Mode Control */}
           <View style={[styles.modeSegment, { backgroundColor: colors.surfaceMuted }]}>
             {(['video', 'audio'] as const).map((tab) => {
               const selected = mode === tab;
@@ -416,7 +405,7 @@ export const HomeScreen: React.FC = () => {
             })}
           </View>
 
-          {/* Quality Presets Strip */}
+          {/* Aligned Compact Quality Strip */}
           <View style={styles.presetBlock}>
             <View style={styles.presetRow}>
               {presets.map((preset) => {
@@ -431,7 +420,7 @@ export const HomeScreen: React.FC = () => {
                     style={[
                       styles.presetChip,
                       {
-                        backgroundColor: selected ? colors.accentSoft : colors.bg,
+                        backgroundColor: selected ? colors.accentSoft : colors.surface,
                         borderColor: selected ? colors.accent : colors.border,
                       },
                     ]}
@@ -448,12 +437,12 @@ export const HomeScreen: React.FC = () => {
                 );
               })}
             </View>
-            <AppText variant="meta" tone="muted">
+            <AppText variant="meta" tone="secondary">
               {activePreset.label} · {activePreset.subtitle}
             </AppText>
           </View>
 
-          {/* Primary Opaque CTA */}
+          {/* Opaque High-Contrast Primary CTA (Contrast Anchor Rule) */}
           <Pressable
             onPress={() => void handleInspectOrDownload()}
             disabled={fetching}
@@ -483,28 +472,12 @@ export const HomeScreen: React.FC = () => {
               </>
             )}
           </Pressable>
-        </View>
+        </GlassPlatter>
 
-        {/* Supported Sources Strip */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.sourcesRow}
-        >
-          {SUPPORTED_SOURCES.map((source) => (
-            <View
-              key={source}
-              style={[
-                styles.sourcePill,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <AppText variant="meta" weight="medium" tone="secondary">
-                {source}
-              </AppText>
-            </View>
-          ))}
-        </ScrollView>
+        {/* Unboxed Scannable Inline Metadata Strip (No Card Soup) */}
+        <AppText variant="meta" tone="muted" style={styles.inlineMetaStrip}>
+          YouTube · Instagram · TikTok · Facebook · X · 1,000+ sites
+        </AppText>
 
         {/* Recent Downloads */}
         <View style={styles.sectionHeader}>
@@ -581,16 +554,8 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  topWash: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 220,
-  },
   scrollContent: {
     paddingHorizontal: SPACE.md,
-    paddingBottom: SPACE.xl,
   },
   header: {
     flexDirection: 'row',
@@ -621,12 +586,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: SPACE.sm + 4,
   },
-  captureCard: {
-    borderRadius: RADIUS.xl - 4,
-    borderWidth: 1,
+  heroPlatter: {
+    marginBottom: SPACE.md,
+  },
+  captureInner: {
     padding: SPACE.md,
     gap: SPACE.md,
-    marginBottom: SPACE.md,
   },
   inputWell: {
     height: 52,
@@ -646,7 +611,7 @@ const styles = StyleSheet.create({
   pasteChip: {
     height: 34,
     paddingHorizontal: SPACE.sm + 4,
-    borderRadius: RADIUS.sm + 2,
+    borderRadius: RADIUS.sm,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -668,7 +633,7 @@ const styles = StyleSheet.create({
   modeOption: {
     flex: 1,
     height: 40,
-    borderRadius: RADIUS.sm + 2,
+    borderRadius: RADIUS.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -684,30 +649,22 @@ const styles = StyleSheet.create({
   presetChip: {
     flex: 1,
     height: 36,
-    borderRadius: RADIUS.sm + 2,
+    borderRadius: RADIUS.sm,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryCta: {
     height: 52,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACE.sm,
   },
-  sourcesRow: {
-    gap: SPACE.sm,
-    paddingBottom: SPACE.lg,
-  },
-  sourcePill: {
-    height: 32,
-    paddingHorizontal: SPACE.sm + 4,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  inlineMetaStrip: {
+    textAlign: 'center',
+    marginBottom: SPACE.lg,
   },
   sectionHeader: {
     flexDirection: 'row',

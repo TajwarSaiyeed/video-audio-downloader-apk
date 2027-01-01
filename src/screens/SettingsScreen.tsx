@@ -4,6 +4,7 @@ import type React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
+import { FLOATING_DOCK_CLEARANCE } from '@/components/BottomNav';
 import { cleanupPartialTempFiles } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
@@ -75,7 +76,10 @@ export const SettingsScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: Math.max(insets.top, SPACE.md) + SPACE.sm },
+          {
+            paddingTop: Math.max(insets.top, SPACE.md) + SPACE.sm,
+            paddingBottom: Math.max(insets.bottom, SPACE.md) + FLOATING_DOCK_CLEARANCE,
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
