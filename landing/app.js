@@ -13,7 +13,7 @@ const AUDIO_TICKS = 5;
 
 const state = {
   lang: 'en',
-  phoneTheme: 'dark',
+  phoneTheme: 'light',
   phoneScreen: 'home',
   phoneMode: 'video',
   presetIndex: 1,
