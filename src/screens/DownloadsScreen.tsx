@@ -9,6 +9,7 @@ import { BOTTOM_BAR_CLEARANCE } from '@/components/BottomNav';
 import { DownloadCard } from '@/components/DownloadCard';
 import { ItemActionsSheet } from '@/components/ItemActionsSheet';
 import { useItemActions } from '@/hooks/use-item-actions';
+import { interpolate, useI18n } from '@/messages';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { FONTS, RADIUS, SPACE, TYPE } from '@/theme/tokens';
@@ -22,18 +23,7 @@ type SortMode = 'newest' | 'smallest' | 'largest';
 const TICK_COUNT = 28;
 const TICK_SLOTS = Array.from({ length: TICK_COUNT }, (_, idx) => `tick-${idx}`);
 
-const FILTER_TABS: ReadonlyArray<{ id: FilterTab; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'video', label: 'Video' },
-  { id: 'audio', label: 'Audio' },
-  { id: 'active', label: 'Active' },
-];
-
-const SORT_LABELS: Record<SortMode, string> = {
-  newest: 'Newest',
-  smallest: 'Smallest',
-  largest: 'Largest',
-};
+const FILTER_IDS: ReadonlyArray<FilterTab> = ['all', 'video', 'audio', 'active'];
 
 function isActiveRecord(r: DownloadRecord): boolean {
   return (
@@ -48,6 +38,7 @@ function isActiveRecord(r: DownloadRecord): boolean {
 
 export const DownloadsScreen: React.FC = () => {
   const { colors, isDark } = useTheme();
+  const { t, num } = useI18n();
   const insets = useSafeAreaInsets();
 
   const records = useDownloadsStore((s) => s.records);
@@ -97,6 +88,25 @@ export const DownloadsScreen: React.FC = () => {
     [records]
   );
 
+  const sortLabels: Record<SortMode, string> = useMemo(
+    () => ({
+      newest: t.downloads.sortNewest,
+      smallest: t.downloads.sortSmallest,
+      largest: t.downloads.sortLargest,
+    }),
+    [t]
+  );
+
+  const filterLabels: Record<FilterTab, string> = useMemo(
+    () => ({
+      all: t.downloads.filterAll,
+      video: t.downloads.filterVideo,
+      audio: t.downloads.filterAudio,
+      active: t.downloads.filterActive,
+    }),
+    [t]
+  );
+
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = records.filter((item) => {
@@ -125,27 +135,43 @@ export const DownloadsScreen: React.FC = () => {
 
     if (sortMode !== 'newest') {
       return sorted.length > 0
-        ? [{ title: `Sorted by ${SORT_LABELS[sortMode].toLowerCase()}`, data: sorted }]
+        ? [
+            {
+              title: interpolate(t.downloads.sortedBy, { mode: sortLabels[sortMode] }),
+              data: sorted,
+            },
+          ]
         : [];
     }
 
     const groups = new Map<string, DownloadRecord[]>();
     for (const item of sorted) {
-      const key = isActiveRecord(item) ? 'In progress' : formatDateGroup(item.createdAt);
+      let key: string;
+      if (isActiveRecord(item)) {
+        key = t.downloads.inProgress;
+      } else {
+        const rawGroup = formatDateGroup(item.createdAt);
+        key =
+          rawGroup === 'Today'
+            ? t.downloads.today
+            : rawGroup === 'Yesterday'
+              ? t.downloads.yesterday
+              : num(rawGroup);
+      }
       const list = groups.get(key) ?? [];
       list.push(item);
       groups.set(key, list);
     }
 
     return Array.from(groups.entries()).map(([title, data]) => ({ title, data }));
-  }, [records, filter, query, sortMode]);
+  }, [records, filter, query, sortMode, sortLabels, t, num]);
 
   const cycleSort = () => {
     void Haptics.selectionAsync().catch(() => undefined);
     const next: SortMode =
       sortMode === 'newest' ? 'smallest' : sortMode === 'smallest' ? 'largest' : 'newest';
     setSortMode(next);
-    showToast(`Sorted by ${SORT_LABELS[next].toLowerCase()}`);
+    showToast(interpolate(t.downloads.sortedBy, { mode: sortLabels[next] }));
   };
 
   return (
@@ -154,14 +180,15 @@ export const DownloadsScreen: React.FC = () => {
         <View style={styles.topRow}>
           <View style={styles.metricCol}>
             <AppText variant="meta" tone="secondary">
-              Offline storage
+              {t.downloads.offlineStorage}
             </AppText>
             <View style={styles.metricValueRow}>
               <AppText variant="display" weight="bold" tabular>
-                {formatBytes(storageBytes)}
+                {num(formatBytes(storageBytes))}
               </AppText>
               <AppText variant="meta" tone="muted" tabular>
-                {storageFileCount} {storageFileCount === 1 ? 'file' : 'files'}
+                {num(storageFileCount)}{' '}
+                {storageFileCount === 1 ? t.downloads.fileSingular : t.downloads.filePlural}
               </AppText>
             </View>
           </View>
@@ -183,7 +210,7 @@ export const DownloadsScreen: React.FC = () => {
 
             <Pressable
               onPress={cycleSort}
-              accessibilityLabel={`Sort downloads: ${SORT_LABELS[sortMode]}`}
+              accessibilityLabel={`Sort downloads: ${sortLabels[sortMode]}`}
               style={[styles.iconBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <ArrowDownUp size={17} color={colors.ink} strokeWidth={1.9} />
@@ -220,10 +247,10 @@ export const DownloadsScreen: React.FC = () => {
           </View>
           <View style={styles.tickLegend}>
             <AppText variant="meta" tone="muted" tabular>
-              Video {formatBytes(storageBreakdown.videoBytes)}
+              {t.downloads.videoLabel} {num(formatBytes(storageBreakdown.videoBytes))}
             </AppText>
             <AppText variant="meta" tone="muted" tabular>
-              Audio {formatBytes(storageBreakdown.audioBytes)}
+              {t.downloads.audioLabel} {num(formatBytes(storageBreakdown.audioBytes))}
             </AppText>
           </View>
         </View>
@@ -239,7 +266,7 @@ export const DownloadsScreen: React.FC = () => {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Filter offline library"
+              placeholder={t.downloads.searchPlaceholder}
               placeholderTextColor={colors.inkMuted}
               autoFocus
               style={[styles.searchInput, { color: colors.ink, fontFamily: FONTS.regular }]}
@@ -254,14 +281,14 @@ export const DownloadsScreen: React.FC = () => {
 
         {/* Crisp Rectangular Action Tabs */}
         <View style={styles.filterRow}>
-          {FILTER_TABS.map((tab) => {
-            const active = filter === tab.id;
+          {FILTER_IDS.map((tabId) => {
+            const active = filter === tabId;
             return (
               <Pressable
-                key={tab.id}
+                key={tabId}
                 onPress={() => {
                   void Haptics.selectionAsync().catch(() => undefined);
-                  setFilter(tab.id);
+                  setFilter(tabId);
                 }}
                 style={[
                   styles.filterTab,
@@ -281,7 +308,7 @@ export const DownloadsScreen: React.FC = () => {
                     color: active ? '#FFFFFF' : colors.inkSecondary,
                   }}
                 >
-                  {tab.label}
+                  {filterLabels[tabId]}
                 </AppText>
               </Pressable>
             );
@@ -292,13 +319,13 @@ export const DownloadsScreen: React.FC = () => {
           <Pressable
             onPress={() => {
               clearFailedAndCancelled();
-              showToast('Cleared failed items');
+              showToast(t.toasts.clearedFailed);
             }}
             style={styles.clearRow}
           >
             <Trash2 size={14} color={colors.inkMuted} strokeWidth={1.85} />
             <AppText variant="meta" weight="medium" tone="muted">
-              Clear failed &amp; cancelled
+              {t.downloads.clearFailed}
             </AppText>
           </Pressable>
         )}
@@ -336,12 +363,10 @@ export const DownloadsScreen: React.FC = () => {
             </View>
             <View style={styles.flexOne}>
               <AppText variant="body" weight="semiBold">
-                {query.trim() ? 'No matching files' : 'No offline media yet'}
+                {query.trim() ? t.downloads.noMatchesTitle : t.downloads.emptyTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                {query.trim()
-                  ? 'Try a different keyword or clear the active filter.'
-                  : 'Swipe right to Home or tap the green paste button to save videos offline.'}
+                {query.trim() ? t.downloads.noMatchesBody : t.downloads.emptyBody}
               </AppText>
             </View>
           </View>

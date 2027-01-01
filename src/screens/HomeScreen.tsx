@@ -37,6 +37,7 @@ import { FormatPickerSheet } from '@/components/FormatPickerSheet';
 import { ItemActionsSheet } from '@/components/ItemActionsSheet';
 import { QuickPresetSheet } from '@/components/QuickPresetSheet';
 import { useItemActions } from '@/hooks/use-item-actions';
+import { interpolate, useI18n } from '@/messages';
 import { fetchMediaInfo, normalizeMediaUrl } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
@@ -54,6 +55,7 @@ interface ClipboardDetection {
 
 export const HomeScreen: React.FC = () => {
   const { colors, isDark } = useTheme();
+  const { t, num } = useI18n();
   const insets = useSafeAreaInsets();
 
   const toggleLightDark = useSettingsStore((s) => s.toggleLightDark);
@@ -157,14 +159,14 @@ export const HomeScreen: React.FC = () => {
     async (overrideUrl?: string) => {
       const raw = (overrideUrl ?? urlInputRef.current).trim();
       if (!raw) {
-        showToast('Paste a video or audio link first', 'error');
+        showToast(t.toasts.pasteFirst, 'error');
         return;
       }
 
       Keyboard.dismiss();
       const analysis = await normalizeMediaUrl(raw, stripTrackers);
       if (!analysis.valid) {
-        showToast('Enter a valid http:// or https:// media link', 'error');
+        showToast(t.toasts.invalidUrl, 'error');
         return;
       }
 
@@ -184,7 +186,12 @@ export const HomeScreen: React.FC = () => {
           presetId: selectedPreset,
         });
         setUrlInput('');
-        showToast(`Queued ${getPresetById(selectedPreset).shortLabel} offline download`, 'success');
+        showToast(
+          interpolate(t.toasts.queuedDownload, {
+            preset: num(getPresetById(selectedPreset).shortLabel),
+          }),
+          'success'
+        );
         return;
       }
 
@@ -204,7 +211,7 @@ export const HomeScreen: React.FC = () => {
         setFetching(false);
       }
     },
-    [askFormatBeforeDownload, enqueueDownload, selectedPreset, showToast, stripTrackers]
+    [askFormatBeforeDownload, enqueueDownload, num, selectedPreset, showToast, stripTrackers, t]
   );
 
   // Handle Share → VidSave Android intents
@@ -222,7 +229,7 @@ export const HomeScreen: React.FC = () => {
       try {
         const text = await Clipboard.getStringAsync();
         if (!text.trim()) {
-          showToast('Clipboard is empty');
+          showToast(t.toasts.clipboardEmpty);
           return;
         }
         const analysis = await normalizeMediaUrl(text, stripTrackers);
@@ -235,22 +242,18 @@ export const HomeScreen: React.FC = () => {
             void handleInspectOrDownload(analysis.cleanedUrl);
             return;
           }
-          if (analysis.strippedParams > 0) {
-            showToast(
-              `Pasted ${platformLabel(analysis.platform)} link · cleaned ${analysis.strippedParams} tracker${analysis.strippedParams > 1 ? 's' : ''}`
-            );
-          } else {
-            showToast(`Pasted ${platformLabel(analysis.platform)} link`);
-          }
+          showToast(
+            interpolate(t.toasts.pastedLink, { platform: platformLabel(analysis.platform) })
+          );
         } else {
           setUrlInput(text.trim());
-          showToast('Pasted text from clipboard');
+          showToast(t.toasts.pastedText);
         }
       } catch {
-        showToast('Could not read clipboard', 'error');
+        showToast(t.toasts.clipboardEmpty, 'error');
       }
     },
-    [handleInspectOrDownload, showToast, stripTrackers]
+    [handleInspectOrDownload, showToast, stripTrackers, t]
   );
 
   // Detached bottom nav Quick-Paste FAB trigger
@@ -280,7 +283,12 @@ export const HomeScreen: React.FC = () => {
     setPreviewSession(null);
     setUrlInput('');
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    showToast(`Downloading ${getPresetById(presetId).shortLabel} offline`, 'success');
+    showToast(
+      interpolate(t.toasts.downloadingOffline, {
+        preset: num(getPresetById(presetId).shortLabel),
+      }),
+      'success'
+    );
   };
 
   const handleScroll = useCallback(
@@ -348,7 +356,7 @@ export const HomeScreen: React.FC = () => {
               <View style={styles.heroTitleGroup}>
                 <View style={styles.liveDot} />
                 <AppText variant="meta" weight="semiBold" style={styles.heroEyebrow}>
-                  Offline Engine · yt-dlp
+                  {t.home.engineTag}
                 </AppText>
               </View>
 
@@ -361,7 +369,7 @@ export const HomeScreen: React.FC = () => {
                 style={styles.heroQualityTag}
               >
                 <AppText variant="meta" weight="semiBold" tabular style={styles.heroQualityText}>
-                  {activePreset.shortLabel}
+                  {num(activePreset.shortLabel)}
                 </AppText>
               </Pressable>
             </View>
@@ -379,7 +387,7 @@ export const HomeScreen: React.FC = () => {
               <TextInput
                 value={urlInput}
                 onChangeText={setUrlInput}
-                placeholder="Paste video or audio link"
+                placeholder={t.home.inputPlaceholder}
                 placeholderTextColor="rgba(242, 247, 244, 0.46)"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -418,7 +426,7 @@ export const HomeScreen: React.FC = () => {
                 <>
                   <ActivityIndicator size="small" color="#FFFFFF" />
                   <AppText variant="body" weight="semiBold" tone="inverse">
-                    Inspecting formats...
+                    {t.home.inspectingFormats}
                   </AppText>
                 </>
               ) : (
@@ -426,8 +434,10 @@ export const HomeScreen: React.FC = () => {
                   <ArrowDownToLine size={17} color="#FFFFFF" strokeWidth={2.1} />
                   <AppText variant="body" weight="semiBold" tone="inverse">
                     {askFormatBeforeDownload
-                      ? 'Download offline'
-                      : `Save ${activePreset.shortLabel} offline`}
+                      ? t.home.downloadOffline
+                      : interpolate(t.home.savePresetOffline, {
+                          preset: num(activePreset.shortLabel),
+                        })}
                   </AppText>
                 </>
               )}
@@ -452,7 +462,7 @@ export const HomeScreen: React.FC = () => {
               <ClipboardPaste size={20} color={colors.ink} strokeWidth={1.8} />
             </View>
             <AppText variant="meta" weight="medium" tone="secondary">
-              Paste
+              {t.home.paste}
             </AppText>
           </Pressable>
 
@@ -483,7 +493,7 @@ export const HomeScreen: React.FC = () => {
               weight={mode === 'video' ? 'semiBold' : 'medium'}
               tone={mode === 'video' ? 'accent' : 'secondary'}
             >
-              Video
+              {t.home.video}
             </AppText>
           </Pressable>
 
@@ -514,7 +524,7 @@ export const HomeScreen: React.FC = () => {
               weight={mode === 'audio' ? 'semiBold' : 'medium'}
               tone={mode === 'audio' ? 'accent' : 'secondary'}
             >
-              Audio
+              {t.home.audio}
             </AppText>
           </Pressable>
 
@@ -536,7 +546,7 @@ export const HomeScreen: React.FC = () => {
               <SlidersHorizontal size={20} color={colors.ink} strokeWidth={1.8} />
             </View>
             <AppText variant="meta" weight="medium" tone="secondary" tabular>
-              {activePreset.shortLabel}
+              {num(activePreset.shortLabel)}
             </AppText>
           </Pressable>
         </View>
@@ -557,7 +567,7 @@ export const HomeScreen: React.FC = () => {
           >
             <View style={[styles.stripBadge, { backgroundColor: colors.accent }]}>
               <AppText variant="meta" weight="bold" tone="inverse" style={styles.stripBadgeText}>
-                {clipboardBanner.autoFilled ? 'AUTO' : 'LINK'}
+                {clipboardBanner.autoFilled ? t.home.autoBadge : t.home.linkBadge}
               </AppText>
             </View>
             <AppText
@@ -568,8 +578,8 @@ export const HomeScreen: React.FC = () => {
               style={styles.flexOne}
             >
               {clipboardBanner.autoFilled
-                ? `${clipboardBanner.label} link detected · Tap to download`
-                : `${clipboardBanner.label} link copied · Tap to paste`}
+                ? interpolate(t.home.autoDetected, { platform: clipboardBanner.label })
+                : interpolate(t.home.linkCopied, { platform: clipboardBanner.label })}
             </AppText>
             <Pressable
               onPress={() => setClipboardBanner(null)}
@@ -606,11 +616,11 @@ export const HomeScreen: React.FC = () => {
         {/* Open Hairline Recent Downloads List */}
         <View style={styles.sectionHeader}>
           <AppText variant="title" weight="bold">
-            Recent downloads
+            {t.home.recentDownloads}
           </AppText>
           <Pressable onPress={() => setTab('downloads')} hitSlop={8}>
             <AppText variant="meta" weight="semiBold" tone="accent">
-              See all
+              {t.home.seeAll}
             </AppText>
           </Pressable>
         </View>
@@ -637,11 +647,10 @@ export const HomeScreen: React.FC = () => {
             </View>
             <View style={styles.flexOne}>
               <AppText variant="body" weight="semiBold">
-                No offline files yet
+                {t.home.emptyTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Copy any video link — VidSave auto-detects it when you open the app, or tap Share →
-                VidSave.
+                {t.home.emptyBody}
               </AppText>
             </View>
           </View>

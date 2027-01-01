@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { interpolate, useI18n } from '@/messages';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { RADIUS, SPACE } from '@/theme/tokens';
@@ -29,6 +30,7 @@ const EXIT_EASING = Easing.inOut(Easing.cubic);
  */
 export const ExitConfirmDialog: React.FC = () => {
   const { colors } = useTheme();
+  const { t, num } = useI18n();
   const insets = useSafeAreaInsets();
   const isOpen = useNavigationStore((s) => s.exitDialogOpen);
   const setOpen = useNavigationStore((s) => s.setExitDialogOpen);
@@ -183,13 +185,13 @@ export const ExitConfirmDialog: React.FC = () => {
           </View>
 
           <AppText variant="title" weight="bold" numberOfLines={1} style={styles.title}>
-            Exit VidSave?
+            {t.exit.title}
           </AppText>
 
           <AppText variant="body" tone="secondary" style={styles.message}>
             {activeCount > 0
-              ? `${activeCount} active download${activeCount > 1 ? 's are' : ' is'} still running. Press back again or tap Exit to close the app.`
-              : 'Press back again or tap Exit to close VidSave.'}
+              ? interpolate(t.exit.activeMessage, { count: num(activeCount) })
+              : t.exit.idleMessage}
           </AppText>
 
           <View style={styles.buttonRow}>
@@ -204,7 +206,7 @@ export const ExitConfirmDialog: React.FC = () => {
               ]}
             >
               <AppText variant="body" weight="semiBold" tone="primary" numberOfLines={1}>
-                Stay
+                {t.exit.stay}
               </AppText>
             </Pressable>
 
@@ -219,7 +221,7 @@ export const ExitConfirmDialog: React.FC = () => {
               ]}
             >
               <AppText variant="body" weight="semiBold" tone="inverse" numberOfLines={1}>
-                Exit
+                {t.exit.exit}
               </AppText>
             </Pressable>
           </View>

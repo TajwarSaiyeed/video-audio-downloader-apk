@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useState } from 'react';
+import { useI18n } from '@/messages';
 import { exportFileToGallery, shareOfflineFile } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
@@ -8,6 +9,7 @@ import { usePlayerStore } from '@/store/use-player-store';
 import type { DownloadRecord } from '@/types/media';
 
 export function useItemActions() {
+  const { t } = useI18n();
   const [menuItem, setMenuItem] = useState<DownloadRecord | null>(null);
   const openVideo = usePlayerStore((s) => s.openVideo);
   const openAudio = usePlayerStore((s) => s.openAudio);
@@ -36,27 +38,27 @@ export function useItemActions() {
     (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
       void cancelTask(id);
-      showToast('Download cancelled');
+      showToast(t.toasts.cancelled);
     },
-    [cancelTask, showToast]
+    [cancelTask, showToast, t]
   );
 
   const handleRetry = useCallback(
     (id: string) => {
       void Haptics.selectionAsync().catch(() => undefined);
       retryTask(id);
-      showToast('Retrying download');
+      showToast(t.toasts.retrying);
     },
-    [retryTask, showToast]
+    [retryTask, showToast, t]
   );
 
   const handleDelete = useCallback(
     (id: string) => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
       void deleteRecord(id);
-      showToast('Deleted from offline storage');
+      showToast(t.toasts.deleted);
     },
-    [deleteRecord, showToast]
+    [deleteRecord, showToast, t]
   );
 
   const handleSaveToGallery = useCallback(
@@ -64,12 +66,12 @@ export function useItemActions() {
       if (!item.filePath) return;
       try {
         await exportFileToGallery(item.filePath);
-        showToast('Saved to phone gallery', 'success');
+        showToast(t.toasts.savedToGallery, 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Could not save to gallery', 'error');
       }
     },
-    [showToast]
+    [showToast, t]
   );
 
   const handleShare = useCallback(
@@ -87,9 +89,9 @@ export function useItemActions() {
   const handleCopyUrl = useCallback(
     async (item: DownloadRecord) => {
       await Clipboard.setStringAsync(item.url);
-      showToast('Source link copied');
+      showToast(t.toasts.copiedLink);
     },
-    [showToast]
+    [showToast, t]
   );
 
   return {

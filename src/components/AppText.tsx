@@ -1,5 +1,6 @@
 import type React from 'react';
 import { Platform, Text as RNText, type TextProps, type TextStyle } from 'react-native';
+import { useSettingsStore } from '@/store/use-settings-store';
 import { FONTS, TYPE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -42,6 +43,8 @@ export const AppText: React.FC<AppTextProps> = ({
   ...rest
 }) => {
   const { colors } = useTheme();
+  const language = useSettingsStore((s) => s.language);
+  const isBangla = language === 'bn';
 
   const colorMap: Record<TextTone, string> = {
     primary: colors.ink,
@@ -53,9 +56,17 @@ export const AppText: React.FC<AppTextProps> = ({
     inverse: colors.ctaText,
   };
 
+  const metrics = VARIANT_METRICS[variant];
+  const fontFamily = isBangla
+    ? weight === 'bold' || weight === 'semiBold'
+      ? 'Bornomala-Bold'
+      : 'Bornomala-Regular'
+    : WEIGHT_FONT[weight];
+
   const base: TextStyle = {
-    ...VARIANT_METRICS[variant],
-    fontFamily: WEIGHT_FONT[weight],
+    ...metrics,
+    lineHeight: isBangla ? metrics.lineHeight + 3 : metrics.lineHeight,
+    fontFamily,
     color: colorMap[tone],
     ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
     ...(tabular ? { fontVariant: ['tabular-nums'] } : null),

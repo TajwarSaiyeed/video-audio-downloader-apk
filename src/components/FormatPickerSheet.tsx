@@ -4,6 +4,7 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '@/messages';
 import { RADIUS, SPACE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { DownloadMode, DownloadPresetId, MediaPreviewSession } from '@/types/media';
@@ -28,6 +29,7 @@ export const FormatPickerSheet: React.FC<FormatPickerSheetProps> = ({
   onConfirm,
 }) => {
   const { colors } = useTheme();
+  const { t, num } = useI18n();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<DownloadMode>(initialMode);
   const [selectedPreset, setSelectedPreset] = useState<DownloadPresetId>(
@@ -79,7 +81,7 @@ export const FormatPickerSheet: React.FC<FormatPickerSheetProps> = ({
 
           <View style={styles.header}>
             <AppText variant="title" weight="bold">
-              Choose offline quality
+              {t.sheets.formatTitle}
             </AppText>
             <Pressable
               onPress={onClose}
@@ -153,7 +155,7 @@ export const FormatPickerSheet: React.FC<FormatPickerSheetProps> = ({
                     weight={active ? 'semiBold' : 'medium'}
                     tone={active ? 'primary' : 'secondary'}
                   >
-                    {tab === 'video' ? 'Video MP4' : 'Audio only'}
+                    {tab === 'video' ? t.sheets.videoMp4 : t.sheets.audioOnly}
                   </AppText>
                 </Pressable>
               );
@@ -188,7 +190,7 @@ export const FormatPickerSheet: React.FC<FormatPickerSheetProps> = ({
                             tone="success"
                             style={styles.recText}
                           >
-                            Offline pick
+                            {t.sheets.offlinePick}
                           </AppText>
                         </View>
                       )}
@@ -231,8 +233,8 @@ export const FormatPickerSheet: React.FC<FormatPickerSheetProps> = ({
             <Download size={18} color={colors.ctaText} strokeWidth={2.1} />
             <AppText variant="title" weight="semiBold" tone="inverse" tabular>
               {activeOption
-                ? `Save ${activeOption.preset.shortLabel} (${activeOption.estimatedLabel})`
-                : 'Save offline'}
+                ? `${t.sheets.saveOffline} · ${activeOption.preset.shortLabel} (${num(activeOption.estimatedLabel)})`
+                : t.sheets.saveOffline}
             </AppText>
           </Pressable>
         </View>

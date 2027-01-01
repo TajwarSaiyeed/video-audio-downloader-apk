@@ -17,6 +17,10 @@ Open-source offline video & audio downloader Android app (**Expo SDK 58**, **Rea
   - `GlassPlatter` uses `BlurView` with `blurTarget` + `blurMethod="dimezisBlurViewSdk31Plus"` on Android (zero Expo 58 deprecation or fallback warnings).
   - Home uses a sleek tactile dark hero card (URL input + Download CTA) with automatic copied-link detection on launch/foreground/clipboard change, paired with 4 soft-shadow circular quick actions (`Paste`, `Video`, `Audio`, `Quality` opening `QuickPresetSheet`), a single-line context strip, and open hairline-separated download rows (RedotPay-inspired rhythm).
   - Downloads includes a diegetic 28-tick Video vs Audio offline storage meter and crisp rectangular filter controls.
+- **Multi-Language & Brand Assets**:
+  - Typed zero-dependency i18n lives in `src/messages/` (`en`, `bn`, `hi`, `ar`) with live switching in Settings (persisted in `useSettingsStore`) and Bengali numeral localization (`০–৯`) via `localizeDigits`.
+  - Bengali typography uses authentic **Bornomala** (`Bornomala-Regular.ttf`, `Bornomala-Bold.ttf`) across both the Android app (`App.tsx`, `src/components/AppText.tsx`) and the 4-language Vercel landing page (`landing/assets/fonts/`, `landing/i18n.js`, `landing/styles.css`).
+  - Transparent-background PNG brand marks (`docs/logo.png`, `assets/logo-transparent.png`, `landing/assets/logo.png`) are extracted with clean edges and no outer white square; `docs/social-preview.png` serves as both the GitHub social preview (< 1 MB, 1280×640) and `README.md` banner.
 - **Zero AI Slop, Privacy & Licensing**:
   - No purple/indigo gradients, no OS emojis in UI chrome (`lucide-react-native` stroke icons only), no fake paywalls, crowns, or marketing filler inside the app.
   - Strictly free, non-commercial, zero data collection (`LICENSE`).
@@ -31,7 +35,7 @@ Open-source offline video & audio downloader Android app (**Expo SDK 58**, **Rea
 
 ## Native Engine (`yt-dlp` + `FFmpeg` + Rust JNI)
 - `modules/ytdlp-bridge/` is a local autolinked Android Expo Module wrapping `io.github.junkfood02.youtubedl-android:library:0.18.1` and `:ffmpeg:0.18.1`.
-- `plugins/with-ytdlp-android.js` configures `android:extractNativeLibs="true"`, `useLegacyPackaging = true`, JitPack/Maven Central repositories, `ACTION_SEND` (`text/plain`) Share intent support, and Android 15 text bounds safety.
+- `plugins/with-ytdlp-android.js` configures `packaging { jniLibs { useLegacyPackaging = true } }` (never explicit `android:extractNativeLibs="true"` in `AndroidManifest.xml`, which AGP 9 / Gradle 9 rejects at `:app:packageRelease`), JitPack/Maven Central repositories, `ACTION_SEND` (`text/plain`) Share intent support, and Android 15 text bounds safety.
 - `rust/vidsave-core/` compiles to `libvidsave_core.so` via `cargo-ndk`. `RustMediaCore.kt` loads it automatically via JNI when present and seamlessly falls back to matching Kotlin code when not compiled, so `pnpm run build:apk` never breaks.
 - Expo Go can preview the full Light/Dark UI and navigation, while actual on-device `yt-dlp` downloading requires the compiled Android APK / Development Build.
 

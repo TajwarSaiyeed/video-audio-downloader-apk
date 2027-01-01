@@ -3,6 +3,7 @@ import { Check, Film, Music2, X } from 'lucide-react-native';
 import type React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '@/messages';
 import { RADIUS, SPACE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { DownloadMode, DownloadPresetId } from '@/types/media';
@@ -27,6 +28,7 @@ export const QuickPresetSheet: React.FC<QuickPresetSheetProps> = ({
   onClose,
 }) => {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const presets = getPresetsByMode(mode);
 
@@ -53,10 +55,10 @@ export const QuickPresetSheet: React.FC<QuickPresetSheetProps> = ({
           <View style={styles.header}>
             <View>
               <AppText variant="title" weight="bold">
-                Offline quality preset
+                {t.sheets.presetTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Choose format &amp; target size before downloading
+                {t.sheets.presetSubtitle}
               </AppText>
             </View>
             <Pressable
@@ -106,7 +108,7 @@ export const QuickPresetSheet: React.FC<QuickPresetSheetProps> = ({
                     weight={active ? 'semiBold' : 'medium'}
                     tone={active ? 'primary' : 'secondary'}
                   >
-                    {tab === 'video' ? 'Video MP4' : 'Audio only'}
+                    {tab === 'video' ? t.sheets.videoMp4 : t.sheets.audioOnly}
                   </AppText>
                 </Pressable>
               );
@@ -145,7 +147,7 @@ export const QuickPresetSheet: React.FC<QuickPresetSheetProps> = ({
                             tone="accent"
                             style={styles.tagText}
                           >
-                            Offline pick
+                            {t.sheets.offlinePick}
                           </AppText>
                         </View>
                       )}

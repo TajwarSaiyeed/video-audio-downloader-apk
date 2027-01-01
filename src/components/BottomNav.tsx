@@ -4,6 +4,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { Animated, type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '@/messages';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { RADIUS, SPACE, softShadow } from '@/theme/tokens';
@@ -35,6 +36,7 @@ interface BottomNavProps {
  */
 export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIndex }) => {
   const { colors, isDark } = useTheme();
+  const { t, num } = useI18n();
   const insets = useSafeAreaInsets();
   const activeTab = useNavigationStore((s) => s.activeTab);
   const triggerScrollTop = useNavigationStore((s) => s.triggerScrollTop);
@@ -106,6 +108,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIn
             const selected = tab.id === activeTab;
             const iconColor = selected ? colors.accent : colors.inkMuted;
             const strokeWidth = selected ? 2.15 : 1.75;
+            const label = t.nav[tab.id];
 
             return (
               <Pressable
@@ -113,7 +116,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIn
                 onPress={() => handleTabPress(index, tab.id)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
-                accessibilityLabel={tab.label}
+                accessibilityLabel={label}
                 style={styles.tabButton}
               >
                 <View style={styles.tabInner}>
@@ -132,7 +135,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIn
                             tabular
                             style={styles.badgeText}
                           >
-                            {activeCount > 9 ? '9+' : activeCount}
+                            {activeCount > 9 ? `${num(9)}+` : num(activeCount)}
                           </AppText>
                         </View>
                       )}
@@ -148,7 +151,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIn
                     numberOfLines={1}
                     style={styles.tabLabel}
                   >
-                    {tab.label}
+                    {label}
                   </AppText>
                 </View>
               </Pressable>
