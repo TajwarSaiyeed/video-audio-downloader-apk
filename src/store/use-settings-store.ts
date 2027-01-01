@@ -11,6 +11,7 @@ interface PersistedSettings {
   defaultAudioPreset: DownloadPresetId;
   embedThumbnail: boolean;
   stripTrackers: boolean;
+  autoDetectClipboard: boolean;
   askFormatBeforeDownload: boolean;
 }
 
@@ -24,6 +25,7 @@ interface SettingsState extends PersistedSettings {
   setDefaultAudioPreset: (preset: DownloadPresetId) => void;
   setEmbedThumbnail: (enabled: boolean) => void;
   setStripTrackers: (enabled: boolean) => void;
+  setAutoDetectClipboard: (enabled: boolean) => void;
   setAskFormatBeforeDownload: (enabled: boolean) => void;
 }
 
@@ -34,6 +36,7 @@ const DEFAULTS: PersistedSettings = {
   defaultAudioPreset: 'audio_mp3_128',
   embedThumbnail: true,
   stripTrackers: true,
+  autoDetectClipboard: true,
   askFormatBeforeDownload: true,
 };
 
@@ -49,6 +52,7 @@ function snapshot(state: SettingsState): PersistedSettings {
     defaultAudioPreset: state.defaultAudioPreset,
     embedThumbnail: state.embedThumbnail,
     stripTrackers: state.stripTrackers,
+    autoDetectClipboard: state.autoDetectClipboard,
     askFormatBeforeDownload: state.askFormatBeforeDownload,
   };
 }
@@ -110,6 +114,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setStripTrackers: (stripTrackers) => {
     set({ stripTrackers });
     persist({ ...snapshot(get()), stripTrackers });
+  },
+
+  setAutoDetectClipboard: (autoDetectClipboard) => {
+    set({ autoDetectClipboard });
+    persist({ ...snapshot(get()), autoDetectClipboard });
   },
 
   setAskFormatBeforeDownload: (askFormatBeforeDownload) => {

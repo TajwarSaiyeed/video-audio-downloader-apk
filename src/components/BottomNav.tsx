@@ -1,27 +1,20 @@
-import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
-import { Download, House, SlidersHorizontal } from 'lucide-react-native';
+import { ClipboardPaste, Download, House, SlidersHorizontal } from 'lucide-react-native';
 import type React from 'react';
 import { useState } from 'react';
-import {
-  Animated,
-  type LayoutChangeEvent,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
-import { RADIUS, SPACE } from '@/theme/tokens';
+import { RADIUS, SPACE, softShadow } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { AppTab } from '@/types/media';
 import { AppText } from './AppText';
+import { GlassPlatter } from './GlassPlatter';
 
-const BAR_PADDING = 10;
+const DOCK_PADDING = 5;
 export const BOTTOM_NAV_HEIGHT = 60;
-export const BOTTOM_BAR_CLEARANCE = 88;
+export const BOTTOM_BAR_CLEARANCE = 96;
 
 export const APP_TABS: ReadonlyArray<{ id: AppTab; label: string }> = [
   { id: 'home', label: 'Home' },
@@ -35,13 +28,18 @@ interface BottomNavProps {
 }
 
 /**
- * Clean frosted glass anchored bottom bar (RedotPay architectural rhythm)
- * whose sliding active indicator tracks horizontal page swipes 1:1 on the native thread.
+ * Two-piece Liquid Glass navigation dock inspired by Motra & Reflections:
+ * Left: frosted Liquid Glass tab capsule with native-driven sliding active highlight.
+ * Right: detached circular emerald Quick-Paste action button.
+ * Tapping any tab smoothly scrolls that screen back to the top.
  */
 export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIndex }) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const activeTab = useNavigationStore((s) => s.activeTab);
+  const triggerScrollTop = useNavigationStore((s) => s.triggerScrollTop);
+  const triggerQuickPaste = useNavigationStore((s) => s.triggerQuickPaste);
+
   const activeCount = useDownloadsStore(
     (s) =>
       s.records.filter(
@@ -61,138 +59,148 @@ export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIn
     setRowWidth(event.nativeEvent.layout.width);
   };
 
-  const slot = rowWidth > 0 ? (rowWidth - BAR_PADDING * 2) / APP_TABS.length : 0;
-  const indicatorWidth = Math.max(0, slot - 16);
+  const slot = rowWidth > 0 ? (rowWidth - DOCK_PADDING * 2) / APP_TABS.length : 0;
   const translateX =
     slot > 0
       ? scrollProgress.interpolate({
           inputRange: APP_TABS.map((_, i) => i),
-          outputRange: APP_TABS.map((_, i) => BAR_PADDING + i * slot + 8),
+          outputRange: APP_TABS.map((_, i) => DOCK_PADDING + i * slot),
           extrapolate: 'clamp',
         })
       : 0;
 
-  const handlePress = (index: number, tab: AppTab) => {
-    if (tab !== activeTab) {
-      void Haptics.selectionAsync().catch(() => undefined);
-    }
+  const handleTabPress = (index: number, tab: AppTab) => {
+    void Haptics.selectionAsync().catch(() => undefined);
+    triggerScrollTop(tab);
     onSelectIndex(index);
+  };
+
+  const handleQuickPaste = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    triggerQuickPaste();
+    onSelectIndex(0);
   };
 
   return (
     <View
-      style={[
-        styles.barOuter,
-        {
-          borderTopColor: colors.navBorder,
-          paddingBottom: Math.max(insets.bottom, SPACE.sm),
-        },
-      ]}
+      pointerEvents="box-none"
+      style={[styles.dockOuter, { bottom: Math.max(insets.bottom, SPACE.sm) + SPACE.sm }]}
     >
-      <BlurView
-        intensity={isDark ? 38 : 54}
-        tint={isDark ? 'dark' : 'light'}
-        experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-        style={StyleSheet.absoluteFill}
-      />
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.navBg }]}
-      />
+      <GlassPlatter radius={RADIUS.pill} intensity={isDark ? 42 : 58} style={styles.pillDock}>
+        <View style={styles.row} onLayout={handleLayout}>
+          {slot > 0 && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.slidingPill,
+                {
+                  width: slot,
+                  backgroundColor: colors.navPill,
+                  transform: [{ translateX }],
+                },
+              ]}
+            />
+          )}
 
-      <View style={styles.row} onLayout={handleLayout}>
-        {slot > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.slidingHighlight,
-              {
-                width: indicatorWidth,
-                backgroundColor: colors.navPill,
-                transform: [{ translateX }],
-              },
-            ]}
-          />
-        )}
+          {APP_TABS.map((tab, index) => {
+            const selected = tab.id === activeTab;
+            const iconColor = selected ? colors.accent : colors.inkMuted;
+            const strokeWidth = selected ? 2.15 : 1.75;
 
-        {APP_TABS.map((tab, index) => {
-          const selected = tab.id === activeTab;
-          const iconColor = selected ? colors.accent : colors.inkMuted;
-          const strokeWidth = selected ? 2.15 : 1.75;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => handleTabPress(index, tab.id)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={tab.label}
+                style={styles.tabButton}
+              >
+                <View style={styles.tabInner}>
+                  {tab.id === 'home' && (
+                    <House size={19} color={iconColor} strokeWidth={strokeWidth} />
+                  )}
+                  {tab.id === 'downloads' && (
+                    <View>
+                      <Download size={19} color={iconColor} strokeWidth={strokeWidth} />
+                      {activeCount > 0 && (
+                        <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+                          <AppText
+                            variant="meta"
+                            weight="bold"
+                            tone="inverse"
+                            tabular
+                            style={styles.badgeText}
+                          >
+                            {activeCount > 9 ? '9+' : activeCount}
+                          </AppText>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                  {tab.id === 'settings' && (
+                    <SlidersHorizontal size={19} color={iconColor} strokeWidth={strokeWidth} />
+                  )}
+                  <AppText
+                    variant="meta"
+                    weight={selected ? 'semiBold' : 'medium'}
+                    tone={selected ? 'accent' : 'muted'}
+                    numberOfLines={1}
+                    style={styles.tabLabel}
+                  >
+                    {tab.label}
+                  </AppText>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </GlassPlatter>
 
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => handlePress(index, tab.id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={tab.label}
-              style={styles.tabButton}
-            >
-              <View style={styles.tabInner}>
-                {tab.id === 'home' && (
-                  <House size={19} color={iconColor} strokeWidth={strokeWidth} />
-                )}
-                {tab.id === 'downloads' && (
-                  <View>
-                    <Download size={19} color={iconColor} strokeWidth={strokeWidth} />
-                    {activeCount > 0 && (
-                      <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-                        <AppText
-                          variant="meta"
-                          weight="bold"
-                          tone="inverse"
-                          tabular
-                          style={styles.badgeText}
-                        >
-                          {activeCount > 9 ? '9+' : activeCount}
-                        </AppText>
-                      </View>
-                    )}
-                  </View>
-                )}
-                {tab.id === 'settings' && (
-                  <SlidersHorizontal size={19} color={iconColor} strokeWidth={strokeWidth} />
-                )}
-                <AppText
-                  variant="meta"
-                  weight={selected ? 'semiBold' : 'medium'}
-                  tone={selected ? 'accent' : 'muted'}
-                  numberOfLines={1}
-                >
-                  {tab.label}
-                </AppText>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* Detached Circular Quick-Paste Action Button (Motra / Reflections rhythm) */}
+      <Pressable
+        onPress={handleQuickPaste}
+        accessibilityLabel="Paste link and download"
+        style={({ pressed }) => [
+          styles.fabButton,
+          softShadow(isDark, 'md'),
+          {
+            backgroundColor: pressed ? colors.accentPressed : colors.ctaBg,
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.65)',
+          },
+        ]}
+      >
+        <ClipboardPaste size={21} color="#FFFFFF" strokeWidth={2.05} />
+      </Pressable>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  barOuter: {
+  dockOuter: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    left: SPACE.md,
+    right: SPACE.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm + 2,
     zIndex: 30,
+  },
+  pillDock: {
+    flex: 1,
   },
   row: {
     height: BOTTOM_NAV_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: BAR_PADDING,
+    paddingHorizontal: DOCK_PADDING,
   },
-  slidingHighlight: {
+  slidingPill: {
     position: 'absolute',
     left: 0,
-    top: 7,
-    bottom: 7,
-    borderRadius: RADIUS.md,
+    top: DOCK_PADDING,
+    bottom: DOCK_PADDING,
+    borderRadius: RADIUS.pill,
   },
   tabButton: {
     flex: 1,
@@ -204,6 +212,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
+  },
+  tabLabel: {
+    fontSize: 12,
+    lineHeight: 15,
   },
   badge: {
     position: 'absolute',
@@ -219,5 +231,13 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     lineHeight: 12,
+  },
+  fabButton: {
+    width: BOTTOM_NAV_HEIGHT,
+    height: BOTTOM_NAV_HEIGHT,
+    borderRadius: BOTTOM_NAV_HEIGHT / 2,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

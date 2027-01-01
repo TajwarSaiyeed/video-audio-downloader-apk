@@ -3,6 +3,7 @@ import type React from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { RADIUS, softShadow } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { useBlurTarget } from './BlurTargetContext';
 
 interface GlassPlatterProps {
   children: React.ReactNode;
@@ -14,8 +15,8 @@ interface GlassPlatterProps {
 }
 
 /**
- * Crisp architectural frosted glass surface with soft diffused shadow
- * and delicate 1px specular top rim.
+ * Crisp Liquid Glass surface using Expo SDK 58's BlurTargetView API on Android
+ * (zero deprecation or fallback warnings) with soft diffused shadows and specular rim.
  */
 export const GlassPlatter: React.FC<GlassPlatterProps> = ({
   children,
@@ -26,12 +27,15 @@ export const GlassPlatter: React.FC<GlassPlatterProps> = ({
   contentStyle,
 }) => {
   const { isDark } = useTheme();
+  const blurTarget = useBlurTarget();
   const darkSurface = tone === 'dark' || isDark;
   const blurIntensity = intensity ?? (darkSurface ? 32 : 44);
 
-  const surfaceTint = darkSurface ? 'rgba(16, 25, 21, 0.80)' : 'rgba(255, 255, 255, 0.84)';
-  const rimBorder = darkSurface ? 'rgba(255, 255, 255, 0.11)' : 'rgba(13, 21, 18, 0.06)';
-  const topHighlight = darkSurface ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.92)';
+  const surfaceTint = darkSurface ? 'rgba(16, 25, 21, 0.78)' : 'rgba(255, 255, 255, 0.80)';
+  const rimBorder = darkSurface ? 'rgba(255, 255, 255, 0.12)' : 'rgba(13, 21, 18, 0.07)';
+  const topHighlight = darkSurface ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.94)';
+
+  const canUseAndroidBlur = Platform.OS === 'android' && blurTarget !== null;
 
   return (
     <View
@@ -45,12 +49,15 @@ export const GlassPlatter: React.FC<GlassPlatterProps> = ({
         style,
       ]}
     >
-      <BlurView
-        intensity={blurIntensity}
-        tint={darkSurface ? 'dark' : 'light'}
-        experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-        style={StyleSheet.absoluteFill}
-      />
+      {Platform.OS === 'ios' || canUseAndroidBlur ? (
+        <BlurView
+          intensity={blurIntensity}
+          tint={darkSurface ? 'dark' : 'light'}
+          blurTarget={canUseAndroidBlur ? blurTarget : undefined}
+          blurMethod={canUseAndroidBlur ? 'dimezisBlurViewSdk31Plus' : undefined}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { backgroundColor: surfaceTint, borderRadius: radius }]}

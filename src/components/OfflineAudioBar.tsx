@@ -68,7 +68,7 @@ const ActiveAudioSession: React.FC<{ track: DownloadRecord }> = ({ track }) => {
       pointerEvents="box-none"
       style={[
         styles.wrap,
-        { bottom: Math.max(insets.bottom, SPACE.sm) + BOTTOM_NAV_HEIGHT + SPACE.sm },
+        { bottom: Math.max(insets.bottom, SPACE.sm) + BOTTOM_NAV_HEIGHT + SPACE.md },
       ]}
     >
       <GlassPlatter radius={RADIUS.lg} intensity={isDark ? 36 : 48}>

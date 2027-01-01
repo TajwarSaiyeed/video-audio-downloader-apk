@@ -6,6 +6,7 @@ import YtDlpBridge, {
   addDownloadProgressListener,
   addSharedUrlListener,
 } from '@modules/ytdlp-bridge';
+import { BlurTargetView } from 'expo-blur';
 import { useFonts } from 'expo-font';
 import * as NativeSplash from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -23,7 +24,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BlurTargetProvider } from '@/components/BlurTargetContext';
 import { APP_TABS, BottomNav } from '@/components/BottomNav';
+import { ExitConfirmDialog } from '@/components/ExitConfirmDialog';
 import { OfflineAudioBar } from '@/components/OfflineAudioBar';
 import { OfflineVideoModal } from '@/components/OfflineVideoModal';
 import { ToastBanner } from '@/components/ToastBanner';
@@ -42,6 +45,7 @@ const AppShell: React.FC = () => {
   const activeTab = useNavigationStore((s) => s.activeTab);
   const setTab = useNavigationStore((s) => s.setTab);
 
+  const blurTargetRef = useRef<React.ComponentRef<typeof View>>(null);
   const pagerRef = useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
   const currentIndexRef = useRef(0);
@@ -62,7 +66,6 @@ const AppShell: React.FC = () => {
     [pageWidth, setTab]
   );
 
-  // Keep pager synced when navigation is triggered programmatically (e.g., "See all" or Share intent)
   useEffect(() => {
     const targetIdx = APP_TABS.findIndex((t) => t.id === activeTab);
     if (targetIdx >= 0 && targetIdx !== currentIndexRef.current) {
@@ -83,11 +86,26 @@ const AppShell: React.FC = () => {
         player.closeVideo();
         return true;
       }
-      if (useNavigationStore.getState().activeTab !== 'home') {
+
+      const nav = useNavigationStore.getState();
+      if (nav.exitDialogOpen) {
+        // Handled by ExitConfirmDialog's double-back listener
+        return true;
+      }
+
+      if (nav.activeTab !== 'home') {
+        nav.triggerScrollTop('home');
         scrollToIndex(0);
         return true;
       }
-      return false;
+
+      if (nav.homeScrollY > 36) {
+        nav.triggerScrollTop('home');
+        return true;
+      }
+
+      nav.setExitDialogOpen(true);
+      return true;
     });
     return () => sub.remove();
   }, [scrollToIndex]);
@@ -115,38 +133,43 @@ const AppShell: React.FC = () => {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+    <BlurTargetProvider value={blurTargetRef}>
+      <View style={[styles.root, { backgroundColor: colors.bg }]}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      <Animated.ScrollView
-        ref={pagerRef}
-        horizontal
-        pagingEnabled
-        bounces={false}
-        overScrollMode="never"
-        showsHorizontalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={onScroll}
-        onMomentumScrollEnd={handleMomentumEnd}
-        keyboardShouldPersistTaps="handled"
-        style={styles.pager}
-      >
-        <View style={[styles.page, { width: pageWidth }]}>
-          <HomeScreen />
-        </View>
-        <View style={[styles.page, { width: pageWidth }]}>
-          <DownloadsScreen />
-        </View>
-        <View style={[styles.page, { width: pageWidth }]}>
-          <SettingsScreen />
-        </View>
-      </Animated.ScrollView>
+        <BlurTargetView ref={blurTargetRef} style={styles.pager}>
+          <Animated.ScrollView
+            ref={pagerRef}
+            horizontal
+            pagingEnabled
+            bounces={false}
+            overScrollMode="never"
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={onScroll}
+            onMomentumScrollEnd={handleMomentumEnd}
+            keyboardShouldPersistTaps="handled"
+            style={styles.pager}
+          >
+            <View style={[styles.page, { width: pageWidth }]}>
+              <HomeScreen />
+            </View>
+            <View style={[styles.page, { width: pageWidth }]}>
+              <DownloadsScreen />
+            </View>
+            <View style={[styles.page, { width: pageWidth }]}>
+              <SettingsScreen />
+            </View>
+          </Animated.ScrollView>
+        </BlurTargetView>
 
-      <OfflineAudioBar />
-      <BottomNav scrollProgress={scrollProgress} onSelectIndex={scrollToIndex} />
-      <OfflineVideoModal />
-      <ToastBanner />
-    </View>
+        <OfflineAudioBar />
+        <BottomNav scrollProgress={scrollProgress} onSelectIndex={scrollToIndex} />
+        <OfflineVideoModal />
+        <ExitConfirmDialog />
+        <ToastBanner />
+      </View>
+    </BlurTargetProvider>
   );
 };
 

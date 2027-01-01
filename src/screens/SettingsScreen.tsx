@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import type React from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
@@ -39,6 +40,8 @@ export const SettingsScreen: React.FC = () => {
   const setDefaultVideoPreset = useSettingsStore((s) => s.setDefaultVideoPreset);
   const defaultAudioPreset = useSettingsStore((s) => s.defaultAudioPreset);
   const setDefaultAudioPreset = useSettingsStore((s) => s.setDefaultAudioPreset);
+  const autoDetectClipboard = useSettingsStore((s) => s.autoDetectClipboard);
+  const setAutoDetectClipboard = useSettingsStore((s) => s.setAutoDetectClipboard);
   const askFormatBeforeDownload = useSettingsStore((s) => s.askFormatBeforeDownload);
   const setAskFormatBeforeDownload = useSettingsStore((s) => s.setAskFormatBeforeDownload);
   const embedThumbnail = useSettingsStore((s) => s.embedThumbnail);
@@ -54,7 +57,16 @@ export const SettingsScreen: React.FC = () => {
   const refreshStorageStats = useDownloadsStore((s) => s.refreshStorageStats);
   const clearFailedAndCancelled = useDownloadsStore((s) => s.clearFailedAndCancelled);
 
+  const settingsScrollTick = useNavigationStore((s) => s.scrollTopTick.settings);
   const showToast = useNavigationStore((s) => s.showToast);
+
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    if (settingsScrollTick > 0) {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }
+  }, [settingsScrollTick]);
 
   const videoPresets = getPresetsByMode('video');
   const audioPresets = getPresetsByMode('audio');
@@ -83,6 +95,7 @@ export const SettingsScreen: React.FC = () => {
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.content,
           {
@@ -124,11 +137,14 @@ export const SettingsScreen: React.FC = () => {
                   }}
                   style={[
                     styles.themeOption,
-                    active && {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      borderWidth: 1,
-                    },
+                    active && [
+                      softShadow(isDark, 'sm'),
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        borderWidth: 1,
+                      },
+                    ],
                   ]}
                 >
                   {opt.id === 'light' && (
@@ -248,6 +264,25 @@ export const SettingsScreen: React.FC = () => {
                 );
               })}
             </View>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
+
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleCopy}>
+              <AppText variant="body" weight="medium">
+                Auto-detect copied links
+              </AppText>
+              <AppText variant="meta" tone="secondary">
+                Fill newly copied video links automatically on open
+              </AppText>
+            </View>
+            <Switch
+              value={autoDetectClipboard}
+              onValueChange={setAutoDetectClipboard}
+              trackColor={{ false: colors.borderStrong, true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
           </View>
 
           <View style={[styles.divider, { backgroundColor: colors.hairline }]} />

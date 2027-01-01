@@ -15,11 +15,13 @@ import {
   X,
 } from 'lucide-react-native';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
   Keyboard,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -42,12 +44,13 @@ import { useSettingsStore } from '@/store/use-settings-store';
 import { FONTS, RADIUS, SPACE, softShadow, TYPE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { DownloadMode, DownloadPresetId, MediaPreviewSession } from '@/types/media';
-import {
-  analyzeUrlClient,
-  buildFormatOptionsFromInfo,
-  getPresetById,
-  platformLabel,
-} from '@/utils/formatters';
+import { buildFormatOptionsFromInfo, getPresetById, platformLabel } from '@/utils/formatters';
+
+interface ClipboardDetection {
+  url: string;
+  label: string;
+  autoFilled: boolean;
+}
 
 export const HomeScreen: React.FC = () => {
   const { colors, isDark } = useTheme();
@@ -58,15 +61,23 @@ export const HomeScreen: React.FC = () => {
   const defaultVideoPreset = useSettingsStore((s) => s.defaultVideoPreset);
   const defaultAudioPreset = useSettingsStore((s) => s.defaultAudioPreset);
   const stripTrackers = useSettingsStore((s) => s.stripTrackers);
+  const autoDetectClipboard = useSettingsStore((s) => s.autoDetectClipboard);
   const askFormatBeforeDownload = useSettingsStore((s) => s.askFormatBeforeDownload);
 
   const records = useDownloadsStore((s) => s.records);
   const enqueueDownload = useDownloadsStore((s) => s.enqueueDownload);
 
   const setTab = useNavigationStore((s) => s.setTab);
+  const homeScrollTick = useNavigationStore((s) => s.scrollTopTick.home);
+  const quickPasteTick = useNavigationStore((s) => s.quickPasteTick);
+  const setHomeScrollY = useNavigationStore((s) => s.setHomeScrollY);
   const pendingSharedUrl = useNavigationStore((s) => s.pendingSharedUrl);
   const setPendingSharedUrl = useNavigationStore((s) => s.setPendingSharedUrl);
   const showToast = useNavigationStore((s) => s.showToast);
+
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const lastHandledClipboardRef = useRef<string>('');
+  const urlInputRef = useRef<string>('');
 
   const [urlInput, setUrlInput] = useState('');
   const [mode, setMode] = useState<DownloadMode>(defaultMode);
@@ -76,49 +87,75 @@ export const HomeScreen: React.FC = () => {
   const [fetching, setFetching] = useState(false);
   const [presetSheetOpen, setPresetSheetOpen] = useState(false);
   const [previewSession, setPreviewSession] = useState<MediaPreviewSession | null>(null);
-  const [clipboardHint, setClipboardHint] = useState<{ url: string; label: string } | null>(null);
+  const [clipboardBanner, setClipboardBanner] = useState<ClipboardDetection | null>(null);
 
   const itemActions = useItemActions();
+
+  useEffect(() => {
+    urlInputRef.current = urlInput;
+  }, [urlInput]);
+
+  useEffect(() => {
+    if (homeScrollTick > 0) {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }
+  }, [homeScrollTick]);
 
   useEffect(() => {
     setMode(defaultMode);
     setSelectedPreset(defaultMode === 'audio' ? defaultAudioPreset : defaultVideoPreset);
   }, [defaultMode, defaultVideoPreset, defaultAudioPreset]);
 
-  const inspectClipboard = useCallback(async () => {
+  const checkClipboardForLink = useCallback(async () => {
     try {
       const text = await Clipboard.getStringAsync();
-      if (!text) {
-        setClipboardHint(null);
+      if (!text?.trim()) return;
+
+      const analysis = await normalizeMediaUrl(text, stripTrackers);
+      if (!analysis.valid) return;
+
+      if (analysis.cleanedUrl === lastHandledClipboardRef.current) {
         return;
       }
-      const analysis = analyzeUrlClient(text, stripTrackers);
-      if (analysis.valid && analysis.cleanedUrl !== urlInput.trim()) {
-        setClipboardHint({
-          url: analysis.cleanedUrl,
-          label: platformLabel(analysis.platform),
-        });
-      } else {
-        setClipboardHint(null);
+
+      lastHandledClipboardRef.current = analysis.cleanedUrl;
+      const label = platformLabel(analysis.platform);
+
+      if (autoDetectClipboard && !urlInputRef.current.trim()) {
+        setUrlInput(analysis.cleanedUrl);
+        setClipboardBanner({ url: analysis.cleanedUrl, label, autoFilled: true });
+        void Haptics.selectionAsync().catch(() => undefined);
+      } else if (analysis.cleanedUrl !== urlInputRef.current.trim()) {
+        setClipboardBanner({ url: analysis.cleanedUrl, label, autoFilled: false });
       }
     } catch {
-      setClipboardHint(null);
+      // Ignore restricted clipboard read
     }
-  }, [stripTrackers, urlInput]);
+  }, [autoDetectClipboard, stripTrackers]);
 
+  // Auto-detect on launch, app foreground resume, and live clipboard events
   useEffect(() => {
-    void inspectClipboard();
-    const sub = AppState.addEventListener('change', (state) => {
+    void checkClipboardForLink();
+
+    const appSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        void inspectClipboard();
+        void checkClipboardForLink();
       }
     });
-    return () => sub.remove();
-  }, [inspectClipboard]);
+
+    const clipSub = Clipboard.addClipboardListener(() => {
+      void checkClipboardForLink();
+    });
+
+    return () => {
+      appSub.remove();
+      clipSub.remove();
+    };
+  }, [checkClipboardForLink]);
 
   const handleInspectOrDownload = useCallback(
     async (overrideUrl?: string) => {
-      const raw = (overrideUrl ?? urlInput).trim();
+      const raw = (overrideUrl ?? urlInputRef.current).trim();
       if (!raw) {
         showToast('Paste a video or audio link first', 'error');
         return;
@@ -131,8 +168,9 @@ export const HomeScreen: React.FC = () => {
         return;
       }
 
+      lastHandledClipboardRef.current = analysis.cleanedUrl;
       setUrlInput(analysis.cleanedUrl);
-      setClipboardHint(null);
+      setClipboardBanner(null);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 
       if (!askFormatBeforeDownload) {
@@ -166,44 +204,61 @@ export const HomeScreen: React.FC = () => {
         setFetching(false);
       }
     },
-    [askFormatBeforeDownload, enqueueDownload, selectedPreset, showToast, stripTrackers, urlInput]
+    [askFormatBeforeDownload, enqueueDownload, selectedPreset, showToast, stripTrackers]
   );
 
+  // Handle Share → VidSave Android intents
   useEffect(() => {
     if (!pendingSharedUrl) return;
     const shared = pendingSharedUrl;
     setPendingSharedUrl(null);
+    lastHandledClipboardRef.current = shared;
     setUrlInput(shared);
     void handleInspectOrDownload(shared);
   }, [pendingSharedUrl, setPendingSharedUrl, handleInspectOrDownload]);
 
-  const handlePaste = async () => {
-    try {
-      const text = await Clipboard.getStringAsync();
-      if (!text.trim()) {
-        showToast('Clipboard is empty');
-        return;
-      }
-      const analysis = await normalizeMediaUrl(text, stripTrackers);
-      if (analysis.valid) {
-        setUrlInput(analysis.cleanedUrl);
-        setClipboardHint(null);
-        void Haptics.selectionAsync().catch(() => undefined);
-        if (analysis.strippedParams > 0) {
-          showToast(
-            `Pasted ${platformLabel(analysis.platform)} link · cleaned ${analysis.strippedParams} tracker${analysis.strippedParams > 1 ? 's' : ''}`
-          );
-        } else {
-          showToast(`Pasted ${platformLabel(analysis.platform)} link`);
+  const handlePaste = useCallback(
+    async (autoSubmit = false) => {
+      try {
+        const text = await Clipboard.getStringAsync();
+        if (!text.trim()) {
+          showToast('Clipboard is empty');
+          return;
         }
-      } else {
-        setUrlInput(text.trim());
-        showToast('Pasted text from clipboard');
+        const analysis = await normalizeMediaUrl(text, stripTrackers);
+        if (analysis.valid) {
+          lastHandledClipboardRef.current = analysis.cleanedUrl;
+          setUrlInput(analysis.cleanedUrl);
+          setClipboardBanner(null);
+          void Haptics.selectionAsync().catch(() => undefined);
+          if (autoSubmit) {
+            void handleInspectOrDownload(analysis.cleanedUrl);
+            return;
+          }
+          if (analysis.strippedParams > 0) {
+            showToast(
+              `Pasted ${platformLabel(analysis.platform)} link · cleaned ${analysis.strippedParams} tracker${analysis.strippedParams > 1 ? 's' : ''}`
+            );
+          } else {
+            showToast(`Pasted ${platformLabel(analysis.platform)} link`);
+          }
+        } else {
+          setUrlInput(text.trim());
+          showToast('Pasted text from clipboard');
+        }
+      } catch {
+        showToast('Could not read clipboard', 'error');
       }
-    } catch {
-      showToast('Could not read clipboard', 'error');
+    },
+    [handleInspectOrDownload, showToast, stripTrackers]
+  );
+
+  // Detached bottom nav Quick-Paste FAB trigger
+  useEffect(() => {
+    if (quickPasteTick > 0) {
+      void handlePaste(true);
     }
-  };
+  }, [quickPasteTick, handlePaste]);
 
   const handleModeSwitch = (nextMode: DownloadMode) => {
     void Haptics.selectionAsync().catch(() => undefined);
@@ -228,12 +283,22 @@ export const HomeScreen: React.FC = () => {
     showToast(`Downloading ${getPresetById(presetId).shortLabel} offline`, 'success');
   };
 
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      setHomeScrollY(e.nativeEvent.contentOffset.y);
+    },
+    [setHomeScrollY]
+  );
+
   const activePreset = getPresetById(selectedPreset);
   const recentRecords = useMemo(() => records.slice(0, 6), [records]);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <ScrollView
+        ref={scrollRef}
+        onScroll={handleScroll}
+        scrollEventThrottle={32}
         contentContainerStyle={[
           styles.scrollContent,
           {
@@ -244,7 +309,7 @@ export const HomeScreen: React.FC = () => {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Minimal Open Header (RedotPay rhythm) */}
+        {/* Minimal Open Header */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <BrandMark size={32} />
@@ -253,25 +318,23 @@ export const HomeScreen: React.FC = () => {
             </AppText>
           </View>
 
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync().catch(() => undefined);
-                toggleLightDark(isDark);
-              }}
-              accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              style={[styles.headerIconBtn, { backgroundColor: colors.surfaceMuted }]}
-            >
-              {isDark ? (
-                <Sun size={18} color={colors.ink} strokeWidth={1.9} />
-              ) : (
-                <Moon size={18} color={colors.ink} strokeWidth={1.9} />
-              )}
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={() => {
+              void Haptics.selectionAsync().catch(() => undefined);
+              toggleLightDark(isDark);
+            }}
+            accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            style={[styles.headerIconBtn, { backgroundColor: colors.surfaceMuted }]}
+          >
+            {isDark ? (
+              <Sun size={18} color={colors.ink} strokeWidth={1.9} />
+            ) : (
+              <Moon size={18} color={colors.ink} strokeWidth={1.9} />
+            )}
+          </Pressable>
         </View>
 
-        {/* Tactile Matte-Glass Hero Card (Crisp 16px corners, soft diffused shadow, zero clutter) */}
+        {/* Tactile Matte-Glass Hero Card */}
         <View style={[styles.heroShadowWrap, softShadow(isDark, 'md')]}>
           <LinearGradient
             colors={[colors.heroCardBg, colors.heroCardBgAlt]}
@@ -281,7 +344,6 @@ export const HomeScreen: React.FC = () => {
           >
             <View pointerEvents="none" style={styles.heroSpecularLine} />
 
-            {/* Card Top Bar */}
             <View style={styles.heroTopRow}>
               <View style={styles.heroTitleGroup}>
                 <View style={styles.liveDot} />
@@ -304,7 +366,6 @@ export const HomeScreen: React.FC = () => {
               </Pressable>
             </View>
 
-            {/* Glass URL Input Inside Card */}
             <View
               style={[
                 styles.heroInputWell,
@@ -329,7 +390,10 @@ export const HomeScreen: React.FC = () => {
               />
               {urlInput.length > 0 && (
                 <Pressable
-                  onPress={() => setUrlInput('')}
+                  onPress={() => {
+                    setUrlInput('');
+                    setClipboardBanner(null);
+                  }}
                   hitSlop={8}
                   accessibilityLabel="Clear link"
                   style={styles.heroClearBtn}
@@ -339,7 +403,6 @@ export const HomeScreen: React.FC = () => {
               )}
             </View>
 
-            {/* Clean Crisp Download CTA */}
             <Pressable
               onPress={() => void handleInspectOrDownload()}
               disabled={fetching}
@@ -372,10 +435,10 @@ export const HomeScreen: React.FC = () => {
           </LinearGradient>
         </View>
 
-        {/* 4 Minimal Circular Soft-Shadow Actions (RedotPay Action Row) */}
+        {/* 4 Minimal Circular Soft-Shadow Quick Actions */}
         <View style={styles.quickRow}>
           <Pressable
-            onPress={() => void handlePaste()}
+            onPress={() => void handlePaste(false)}
             style={styles.quickItem}
             accessibilityLabel="Paste link from clipboard"
           >
@@ -478,19 +541,23 @@ export const HomeScreen: React.FC = () => {
           </Pressable>
         </View>
 
-        {/* Sleek Single-Line Context Strip (Clipboard Detected OR Active Preset) */}
-        {clipboardHint ? (
+        {/* Auto-Detected Clipboard Banner OR Active Offline Preset Strip */}
+        {clipboardBanner ? (
           <Pressable
             onPress={() => {
-              setUrlInput(clipboardHint.url);
-              setClipboardHint(null);
-              void Haptics.selectionAsync().catch(() => undefined);
+              if (clipboardBanner.autoFilled) {
+                void handleInspectOrDownload(clipboardBanner.url);
+              } else {
+                setUrlInput(clipboardBanner.url);
+                setClipboardBanner(null);
+                void Haptics.selectionAsync().catch(() => undefined);
+              }
             }}
             style={[styles.contextStrip, { backgroundColor: colors.accentSoft }]}
           >
             <View style={[styles.stripBadge, { backgroundColor: colors.accent }]}>
               <AppText variant="meta" weight="bold" tone="inverse" style={styles.stripBadgeText}>
-                LINK
+                {clipboardBanner.autoFilled ? 'AUTO' : 'LINK'}
               </AppText>
             </View>
             <AppText
@@ -500,12 +567,14 @@ export const HomeScreen: React.FC = () => {
               numberOfLines={1}
               style={styles.flexOne}
             >
-              {clipboardHint.label} link copied · Tap to paste
+              {clipboardBanner.autoFilled
+                ? `${clipboardBanner.label} link detected · Tap to download`
+                : `${clipboardBanner.label} link copied · Tap to paste`}
             </AppText>
             <Pressable
-              onPress={() => setClipboardHint(null)}
+              onPress={() => setClipboardBanner(null)}
               hitSlop={8}
-              accessibilityLabel="Dismiss clipboard hint"
+              accessibilityLabel="Dismiss detected link"
             >
               <X size={15} color={colors.inkSecondary} strokeWidth={2} />
             </Pressable>
@@ -534,7 +603,7 @@ export const HomeScreen: React.FC = () => {
           </Pressable>
         )}
 
-        {/* Open Hairline Recent Downloads List (RedotPay Transactions Pattern) */}
+        {/* Open Hairline Recent Downloads List */}
         <View style={styles.sectionHeader}>
           <AppText variant="title" weight="bold">
             Recent downloads
@@ -571,7 +640,8 @@ export const HomeScreen: React.FC = () => {
                 No offline files yet
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Paste any link above or tap Share → VidSave from YouTube, Instagram, TikTok, or X.
+                Copy any video link — VidSave auto-detects it when you open the app, or tap Share →
+                VidSave.
               </AppText>
             </View>
           </View>
@@ -626,11 +696,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACE.sm + 2,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.sm,
   },
   headerIconBtn: {
     width: 38,
