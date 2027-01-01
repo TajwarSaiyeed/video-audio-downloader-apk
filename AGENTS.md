@@ -12,8 +12,11 @@ Open-source offline video & audio downloader Android app (**Expo SDK 58**, **Rea
   - `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) imported via weight subpaths so unused font files are excluded from the APK.
   - Strict 8pt spatial grid (`4 / 8 / 16 / 24 / 32px`), crisp architectural radii (`8 / 10 / 14 / 16px` — never bulbous overly curved boxes), soft ambient shadows (`softShadow`), and strict 4-step type scale (`28 / 17 / 15 / 13px`) with `tabular-nums` on every file size, duration, bitrate, speed, ETA, and percentage.
 - **Navigation & Interaction**:
-  - Native-driven horizontal swipe-to-change-page pager (`Animated.ScrollView horizontal pagingEnabled` in `App.tsx`) across Home, Downloads, and Settings, synchronized 1:1 with the frosted glass `BottomNav` sliding indicator.
-  - Home uses a sleek tactile dark hero card (URL input + Download CTA) paired with 4 soft-shadow circular quick actions (`Paste`, `Video`, `Audio`, `Quality` opening `QuickPresetSheet`), a single-line context strip, and open hairline-separated download rows (RedotPay-inspired rhythm).
+  - Native-driven horizontal swipe-to-change-page pager (`Animated.ScrollView horizontal pagingEnabled` wrapped in Expo 58 `BlurTargetView` in `App.tsx`) across Home, Downloads, and Settings, synchronized 1:1 with the two-piece frosted Liquid Glass `BottomNav` (tab pill dock + detached circular Quick-Paste action button).
+  - Tapping any bottom nav tab smoothly scrolls that page back to the top; pressing Android hardware back scrolls Home to top first, then opens the swipe-dismissible `ExitConfirmDialog` drawer (pressing back a second time exits immediately).
+  - `GlassPlatter` uses `BlurView` with `blurTarget` + `blurMethod="dimezisBlurViewSdk31Plus"` on Android (zero Expo 58 deprecation or fallback warnings).
+  - Home uses a sleek tactile dark hero card (URL input + Download CTA) with automatic copied-link detection on launch/foreground/clipboard change, paired with 4 soft-shadow circular quick actions (`Paste`, `Video`, `Audio`, `Quality` opening `QuickPresetSheet`), a single-line context strip, and open hairline-separated download rows (RedotPay-inspired rhythm).
+  - Downloads includes a diegetic 28-tick Video vs Audio offline storage meter and crisp rectangular filter controls.
 - **Zero AI Slop, Privacy & Licensing**:
   - No purple/indigo gradients, no OS emojis in UI chrome (`lucide-react-native` stroke icons only), no fake paywalls, crowns, or marketing filler inside the app.
   - Strictly free, non-commercial, zero data collection (`LICENSE`).
