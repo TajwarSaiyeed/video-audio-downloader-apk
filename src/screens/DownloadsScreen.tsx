@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { ArrowDownUp, FolderOpen, Search, Trash2, X } from 'lucide-react-native';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
@@ -18,6 +18,9 @@ import { formatBytes, formatDateGroup } from '@/utils/formatters';
 
 type FilterTab = 'all' | 'video' | 'audio' | 'active';
 type SortMode = 'newest' | 'smallest' | 'largest';
+
+const TICK_COUNT = 28;
+const TICK_SLOTS = Array.from({ length: TICK_COUNT }, (_, idx) => `tick-${idx}`);
 
 const FILTER_TABS: ReadonlyArray<{ id: FilterTab; label: string }> = [
   { id: 'all', label: 'All' },
@@ -51,7 +54,10 @@ export const DownloadsScreen: React.FC = () => {
   const storageBytes = useDownloadsStore((s) => s.storageBytes);
   const storageFileCount = useDownloadsStore((s) => s.storageFileCount);
   const clearFailedAndCancelled = useDownloadsStore((s) => s.clearFailedAndCancelled);
+  const downloadsScrollTick = useNavigationStore((s) => s.scrollTopTick.downloads);
   const showToast = useNavigationStore((s) => s.showToast);
+
+  const listRef = useRef<SectionList<DownloadRecord>>(null);
 
   const [filter, setFilter] = useState<FilterTab>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
@@ -59,6 +65,32 @@ export const DownloadsScreen: React.FC = () => {
   const [query, setQuery] = useState('');
 
   const itemActions = useItemActions();
+
+  useEffect(() => {
+    if (downloadsScrollTick > 0) {
+      const responder = listRef.current?.getScrollResponder() as
+        | { scrollTo?: (opts: { y: number; animated?: boolean }) => void }
+        | undefined;
+      responder?.scrollTo?.({ y: 0, animated: true });
+    }
+  }, [downloadsScrollTick]);
+
+  const storageBreakdown = useMemo(() => {
+    let videoBytes = 0;
+    let audioBytes = 0;
+    for (const r of records) {
+      if (r.status !== 'completed') continue;
+      if (r.mode === 'audio') audioBytes += r.fileSizeBytes;
+      else videoBytes += r.fileSizeBytes;
+    }
+    const total = Math.max(videoBytes + audioBytes, 1);
+    const hasAny = videoBytes + audioBytes > 0;
+    const videoTicks = hasAny ? Math.round((videoBytes / total) * TICK_COUNT) : 0;
+    const audioTicks = hasAny
+      ? Math.min(TICK_COUNT - videoTicks, Math.round((audioBytes / total) * TICK_COUNT))
+      : 0;
+    return { videoBytes, audioBytes, videoTicks, audioTicks, hasAny };
+  }, [records]);
 
   const hasFailedItems = useMemo(
     () => records.some((r) => r.status === 'failed' || r.status === 'cancelled'),
@@ -143,9 +175,7 @@ export const DownloadsScreen: React.FC = () => {
               accessibilityLabel="Search downloads"
               style={[
                 styles.iconBtn,
-                {
-                  backgroundColor: searchOpen ? colors.accentSoft : colors.surfaceMuted,
-                },
+                { backgroundColor: searchOpen ? colors.accentSoft : colors.surfaceMuted },
               ]}
             >
               <Search size={17} color={searchOpen ? colors.accent : colors.ink} strokeWidth={1.9} />
@@ -158,6 +188,43 @@ export const DownloadsScreen: React.FC = () => {
             >
               <ArrowDownUp size={17} color={colors.ink} strokeWidth={1.9} />
             </Pressable>
+          </View>
+        </View>
+
+        {/* Diegetic Storage Tick Meter (Smart-Home Glass Gauge Inspiration) */}
+        <View style={styles.tickMeterWrap}>
+          <View style={styles.tickRow}>
+            {TICK_SLOTS.map((slotKey, index) => {
+              const isVideoTick = index < storageBreakdown.videoTicks;
+              const isAudioTick =
+                !isVideoTick && index < storageBreakdown.videoTicks + storageBreakdown.audioTicks;
+              const tickColor = isVideoTick
+                ? colors.accent
+                : isAudioTick
+                  ? colors.ink
+                  : colors.border;
+
+              return (
+                <View
+                  key={slotKey}
+                  style={[
+                    styles.tickBar,
+                    {
+                      backgroundColor: tickColor,
+                      height: isVideoTick || isAudioTick ? 16 : 10,
+                    },
+                  ]}
+                />
+              );
+            })}
+          </View>
+          <View style={styles.tickLegend}>
+            <AppText variant="meta" tone="muted" tabular>
+              Video {formatBytes(storageBreakdown.videoBytes)}
+            </AppText>
+            <AppText variant="meta" tone="muted" tabular>
+              Audio {formatBytes(storageBreakdown.audioBytes)}
+            </AppText>
           </View>
         </View>
 
@@ -185,7 +252,7 @@ export const DownloadsScreen: React.FC = () => {
           </View>
         )}
 
-        {/* Crisp Rectangular Action Tabs (RedotPay Image 4 geometry) */}
+        {/* Crisp Rectangular Action Tabs */}
         <View style={styles.filterRow}>
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.id;
@@ -238,6 +305,7 @@ export const DownloadsScreen: React.FC = () => {
       </View>
 
       <SectionList
+        ref={listRef}
         sections={sections}
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}
@@ -273,7 +341,7 @@ export const DownloadsScreen: React.FC = () => {
               <AppText variant="meta" tone="secondary">
                 {query.trim()
                   ? 'Try a different keyword or clear the active filter.'
-                  : 'Swipe right to Home to paste a link and save videos or audio offline.'}
+                  : 'Swipe right to Home or tap the green paste button to save videos offline.'}
               </AppText>
             </View>
           </View>
@@ -325,6 +393,23 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  tickMeterWrap: {
+    gap: 6,
+  },
+  tickRow: {
+    height: 18,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  tickBar: {
+    width: 3,
+    borderRadius: 2,
+  },
+  tickLegend: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   searchBar: {
     height: 44,
