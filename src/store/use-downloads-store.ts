@@ -215,13 +215,14 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
       const status = await initializeNativeEngine();
       set({ engineStatus: status, engineInitializing: false });
       return status;
-    } catch {
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message.slice(0, 64) : 'Init failed';
       const fallback: EngineStatus = {
         ready: false,
         ytdlpVersion: 'unavailable',
         ffmpegReady: false,
         rustCoreActive: false,
-        coreLabel: 'Init failed',
+        coreLabel: reason,
       };
       set({ engineStatus: fallback, engineInitializing: false });
       return fallback;

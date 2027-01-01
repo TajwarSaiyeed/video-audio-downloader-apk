@@ -6,6 +6,7 @@ const {
   withAndroidStyles,
   withAppBuildGradle,
   withDangerousMod,
+  withGradleProperties,
   withProjectBuildGradle,
 } = require('expo/config-plugins');
 
@@ -51,10 +52,34 @@ function withYtDlpAndroid(config) {
     return mod;
   });
 
-  // 2. app/build.gradle: legacy jniLibs packaging so bundled python/ffmpeg zip-libs extract cleanly
+  // 2. gradle.properties: enable Expo SDK 58 legacy jniLibs packaging (required by youtubedl-android
+  // so libpython.zip.so & libffmpeg.zip.so extract to nativeLibraryDir AND compresses all .so files)
+  // plus JS bundle compression to shrink the release APK.
+  config = withGradleProperties(config, (mod) => {
+    const desired = [
+      { key: 'expo.useLegacyPackaging', value: 'true' },
+      { key: 'android.enableBundleCompression', value: 'true' },
+    ];
+    for (const { key, value } of desired) {
+      const existing = mod.modResults.find((item) => item.type === 'property' && item.key === key);
+      if (existing) {
+        existing.value = value;
+      } else {
+        mod.modResults.push({ type: 'property', key, value });
+      }
+    }
+    return mod;
+  });
+
+  // 3. app/build.gradle: ensure legacy jniLibs packaging defaults to true even if properties drift
   config = withAppBuildGradle(config, (mod) => {
-    const contents = mod.modResults.contents;
-    if (!contents.includes('useLegacyPackaging')) {
+    let contents = mod.modResults.contents;
+    if (contents.includes("findProperty('expo.useLegacyPackaging') ?: 'false'")) {
+      contents = contents.replace(
+        "findProperty('expo.useLegacyPackaging') ?: 'false'",
+        "findProperty('expo.useLegacyPackaging') ?: 'true'"
+      );
+    } else if (!contents.includes('useLegacyPackaging')) {
       const legacyBlock = `
     packaging {
         jniLibs {
@@ -62,11 +87,9 @@ function withYtDlpAndroid(config) {
         }
     }
 `;
-      mod.modResults.contents = contents.replace(
-        /android\s*\{/,
-        (match) => `${match}${legacyBlock}`
-      );
+      contents = contents.replace(/android\s*\{/, (match) => `${match}${legacyBlock}`);
     }
+    mod.modResults.contents = contents;
     return mod;
   });
 
