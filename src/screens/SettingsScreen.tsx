@@ -1,6 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import {
+  Check,
   Cpu,
+  Globe,
   HardDrive,
   Monitor,
   Moon,
@@ -15,6 +17,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { BOTTOM_BAR_CLEARANCE } from '@/components/BottomNav';
+import { interpolate, LANGUAGE_OPTIONS, useI18n } from '@/messages';
 import { cleanupPartialTempFiles } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
@@ -32,10 +35,13 @@ const THEME_OPTIONS: ReadonlyArray<{ id: ThemePreference; label: string }> = [
 
 export const SettingsScreen: React.FC = () => {
   const { colors, isDark } = useTheme();
+  const { t, num } = useI18n();
   const insets = useSafeAreaInsets();
 
   const themeMode = useSettingsStore((s) => s.themeMode);
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
+  const language = useSettingsStore((s) => s.language);
+  const setLanguage = useSettingsStore((s) => s.setLanguage);
   const defaultVideoPreset = useSettingsStore((s) => s.defaultVideoPreset);
   const setDefaultVideoPreset = useSettingsStore((s) => s.setDefaultVideoPreset);
   const defaultAudioPreset = useSettingsStore((s) => s.defaultAudioPreset);
@@ -86,10 +92,16 @@ export const SettingsScreen: React.FC = () => {
     refreshStorageStats();
     showToast(
       removed > 0
-        ? `Cleaned ${removed} temporary partial file${removed > 1 ? 's' : ''}`
-        : 'No partial temp files found',
+        ? interpolate(t.toasts.cleanedTemp, { count: num(removed) })
+        : t.toasts.noTempFiles,
       removed > 0 ? 'success' : 'neutral'
     );
+  };
+
+  const themeLabels: Record<ThemePreference, string> = {
+    light: t.settings.light,
+    dark: t.settings.dark,
+    system: t.settings.system,
   };
 
   return (
@@ -107,16 +119,16 @@ export const SettingsScreen: React.FC = () => {
       >
         <View style={styles.pageHeader}>
           <AppText variant="display" weight="bold">
-            Settings
+            {t.settings.title}
           </AppText>
           <AppText variant="meta" tone="secondary">
-            Theme, offline presets &amp; on-device engine
+            {t.settings.subtitle}
           </AppText>
         </View>
 
         {/* Appearance */}
         <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
-          Appearance
+          {t.settings.appearance}
         </AppText>
         <View
           style={[
@@ -173,8 +185,63 @@ export const SettingsScreen: React.FC = () => {
                     weight={active ? 'semiBold' : 'medium'}
                     tone={active ? 'primary' : 'secondary'}
                   >
-                    {opt.label}
+                    {themeLabels[opt.id]}
                   </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Language */}
+        <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
+          {t.settings.language}
+        </AppText>
+        <View
+          style={[
+            styles.card,
+            softShadow(isDark, 'sm'),
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.languageGrid}>
+            {LANGUAGE_OPTIONS.map((opt) => {
+              const selected = language === opt.code;
+              return (
+                <Pressable
+                  key={opt.code}
+                  onPress={() => {
+                    void Haptics.selectionAsync().catch(() => undefined);
+                    setLanguage(opt.code);
+                  }}
+                  style={[
+                    styles.languageOption,
+                    {
+                      backgroundColor: selected ? colors.accentSoft : colors.surfaceMuted,
+                      borderColor: selected ? colors.accent : 'transparent',
+                    },
+                  ]}
+                >
+                  <View style={styles.languageLeft}>
+                    <Globe
+                      size={14}
+                      color={selected ? colors.accent : colors.inkMuted}
+                      strokeWidth={1.9}
+                    />
+                    <View>
+                      <AppText
+                        variant="body"
+                        weight={selected ? 'semiBold' : 'medium'}
+                        tone={selected ? 'accent' : 'primary'}
+                      >
+                        {opt.nativeLabel}
+                      </AppText>
+                      <AppText variant="meta" tone="muted" style={styles.languageSub}>
+                        {opt.englishLabel}
+                      </AppText>
+                    </View>
+                  </View>
+                  {selected && <Check size={15} color={colors.accent} strokeWidth={2.4} />}
                 </Pressable>
               );
             })}
@@ -183,7 +250,7 @@ export const SettingsScreen: React.FC = () => {
 
         {/* Offline Quality Defaults */}
         <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
-          Offline defaults
+          {t.settings.offlineDefaults}
         </AppText>
         <View
           style={[
@@ -194,7 +261,7 @@ export const SettingsScreen: React.FC = () => {
         >
           <View style={styles.block}>
             <AppText variant="body" weight="semiBold">
-              Default video size
+              {t.settings.defaultVideoSize}
             </AppText>
             <View style={styles.chipRow}>
               {videoPresets.map((p) => {
@@ -220,7 +287,7 @@ export const SettingsScreen: React.FC = () => {
                       tone={selected ? 'accent' : 'secondary'}
                       tabular
                     >
-                      {p.shortLabel}
+                      {num(p.shortLabel)}
                     </AppText>
                   </Pressable>
                 );
@@ -232,7 +299,7 @@ export const SettingsScreen: React.FC = () => {
 
           <View style={styles.block}>
             <AppText variant="body" weight="semiBold">
-              Default audio quality
+              {t.settings.defaultAudioQuality}
             </AppText>
             <View style={styles.chipRow}>
               {audioPresets.map((p) => {
@@ -258,7 +325,7 @@ export const SettingsScreen: React.FC = () => {
                       tone={selected ? 'accent' : 'secondary'}
                       tabular
                     >
-                      {p.shortLabel}
+                      {num(p.shortLabel)}
                     </AppText>
                   </Pressable>
                 );
@@ -271,10 +338,10 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
-                Auto-detect copied links
+                {t.settings.autoDetectTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Fill newly copied video links automatically on open
+                {t.settings.autoDetectSub}
               </AppText>
             </View>
             <Switch
@@ -290,10 +357,10 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
-                Show format &amp; size sheet
+                {t.settings.showFormatTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Preview estimated file sizes before downloading
+                {t.settings.showFormatSub}
               </AppText>
             </View>
             <Switch
@@ -309,10 +376,10 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
-                Embed artwork &amp; tags
+                {t.settings.embedArtTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Attach cover thumbnail and metadata via FFmpeg
+                {t.settings.embedArtSub}
               </AppText>
             </View>
             <Switch
@@ -328,10 +395,10 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
-                Strip tracking parameters
+                {t.settings.stripTrackersTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Clean si, igsh, fbclid &amp; utm tags on paste
+                {t.settings.stripTrackersSub}
               </AppText>
             </View>
             <Switch
@@ -345,7 +412,7 @@ export const SettingsScreen: React.FC = () => {
 
         {/* Native yt-dlp + Rust Engine */}
         <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
-          Media engine
+          {t.settings.mediaEngine}
         </AppText>
         <View
           style={[
@@ -358,7 +425,7 @@ export const SettingsScreen: React.FC = () => {
             <View style={styles.infoLeft}>
               <Cpu size={17} color={colors.accent} strokeWidth={1.9} />
               <AppText variant="body" weight="medium">
-                yt-dlp engine
+                {t.settings.ytdlpEngine}
               </AppText>
             </View>
             <View
@@ -382,14 +449,14 @@ export const SettingsScreen: React.FC = () => {
 
           <View style={styles.infoRow}>
             <AppText variant="body" tone="secondary">
-              FFmpeg audio &amp; MP4 muxer
+              {t.settings.ffmpegMuxer}
             </AppText>
             <AppText
               variant="meta"
               weight="semiBold"
               tone={engineStatus.ffmpegReady ? 'success' : 'muted'}
             >
-              {engineStatus.ffmpegReady ? 'Ready' : 'Bundled in APK'}
+              {engineStatus.ffmpegReady ? t.settings.ready : t.settings.bundledInApk}
             </AppText>
           </View>
 
@@ -397,7 +464,7 @@ export const SettingsScreen: React.FC = () => {
 
           <View style={styles.infoRow}>
             <AppText variant="body" tone="secondary">
-              Parser &amp; URL core
+              {t.settings.parserCore}
             </AppText>
             <AppText variant="meta" weight="semiBold" tone="primary">
               {engineStatus.coreLabel}
@@ -421,14 +488,14 @@ export const SettingsScreen: React.FC = () => {
               <RefreshCw size={16} color={colors.accent} strokeWidth={2} />
             )}
             <AppText variant="body" weight="semiBold" tone="accent">
-              {engineUpdating ? 'Updating yt-dlp...' : 'Update yt-dlp extractors'}
+              {engineUpdating ? t.settings.updatingExtractors : t.settings.updateExtractors}
             </AppText>
           </Pressable>
         </View>
 
         {/* Offline Storage */}
         <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
-          Offline storage
+          {t.settings.offlineStorage}
         </AppText>
         <View
           style={[
@@ -441,11 +508,11 @@ export const SettingsScreen: React.FC = () => {
             <View style={styles.infoLeft}>
               <HardDrive size={17} color={colors.inkSecondary} strokeWidth={1.9} />
               <AppText variant="body" weight="medium">
-                Saved on device
+                {t.settings.savedOnDevice}
               </AppText>
             </View>
             <AppText variant="body" weight="semiBold" tabular>
-              {formatBytes(storageBytes)} ({storageFileCount})
+              {num(formatBytes(storageBytes))} ({num(storageFileCount)})
             </AppText>
           </View>
 
@@ -457,20 +524,20 @@ export const SettingsScreen: React.FC = () => {
               style={[styles.secondaryBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <AppText variant="meta" weight="semiBold" tone="primary">
-                Clean temp files
+                {t.settings.cleanTemp}
               </AppText>
             </Pressable>
 
             <Pressable
               onPress={() => {
                 clearFailedAndCancelled();
-                showToast('Cleared failed records');
+                showToast(t.toasts.clearedFailed);
               }}
               style={[styles.secondaryBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <Trash2 size={14} color={colors.inkSecondary} strokeWidth={1.9} />
               <AppText variant="meta" weight="semiBold" tone="primary">
-                Clear failed
+                {t.settings.clearFailed}
               </AppText>
             </Pressable>
           </View>
@@ -481,10 +548,10 @@ export const SettingsScreen: React.FC = () => {
           <ShieldCheck size={18} color={colors.accent} strokeWidth={1.9} />
           <View style={styles.privacyCopy}>
             <AppText variant="meta" weight="semiBold">
-              Free &amp; Non-Commercial · Zero Data Collection
+              {t.settings.privacyTitle}
             </AppText>
             <AppText variant="meta" tone="secondary">
-              Runs 100% on-device. No analytics, no ads, no accounts.
+              {t.settings.privacyBody}
             </AppText>
           </View>
         </View>
@@ -529,6 +596,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+  },
+  languageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACE.sm,
+  },
+  languageOption: {
+    width: '48.5%',
+    minHeight: 52,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    paddingHorizontal: SPACE.sm + 4,
+    paddingVertical: SPACE.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.xs,
+  },
+  languageLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+  },
+  languageSub: {
+    fontSize: 11,
+    lineHeight: 14,
   },
   block: {
     gap: SPACE.sm,

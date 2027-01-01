@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import type { AppLanguage } from '@/messages/types';
 import type { DownloadMode, DownloadPresetId, ThemePreference } from '@/types/media';
 
 const STORAGE_KEY = '@vidsave_settings_v1';
 
 interface PersistedSettings {
   themeMode: ThemePreference;
+  language: AppLanguage;
   defaultMode: DownloadMode;
   defaultVideoPreset: DownloadPresetId;
   defaultAudioPreset: DownloadPresetId;
@@ -19,6 +21,7 @@ interface SettingsState extends PersistedSettings {
   ready: boolean;
   load: () => Promise<void>;
   setThemeMode: (mode: ThemePreference) => void;
+  setLanguage: (language: AppLanguage) => void;
   toggleLightDark: (currentlyDark: boolean) => void;
   setDefaultMode: (mode: DownloadMode) => void;
   setDefaultVideoPreset: (preset: DownloadPresetId) => void;
@@ -31,6 +34,7 @@ interface SettingsState extends PersistedSettings {
 
 const DEFAULTS: PersistedSettings = {
   themeMode: 'system',
+  language: 'en',
   defaultMode: 'video',
   defaultVideoPreset: 'video_480',
   defaultAudioPreset: 'audio_mp3_128',
@@ -47,6 +51,7 @@ function persist(next: PersistedSettings): void {
 function snapshot(state: SettingsState): PersistedSettings {
   return {
     themeMode: state.themeMode,
+    language: state.language,
     defaultMode: state.defaultMode,
     defaultVideoPreset: state.defaultVideoPreset,
     defaultAudioPreset: state.defaultAudioPreset,
@@ -83,6 +88,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setThemeMode: (themeMode) => {
     set({ themeMode });
     persist({ ...snapshot(get()), themeMode });
+  },
+
+  setLanguage: (language) => {
+    set({ language });
+    persist({ ...snapshot(get()), language });
   },
 
   toggleLightDark: (currentlyDark) => {
