@@ -1,50 +1,53 @@
 import { BlurView } from 'expo-blur';
 import type React from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { RADIUS, softShadow } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 interface GlassPlatterProps {
   children: React.ReactNode;
   radius?: number;
   intensity?: number;
+  tone?: 'auto' | 'dark';
   style?: ViewStyle | ViewStyle[];
   contentStyle?: ViewStyle | ViewStyle[];
 }
 
 /**
- * Z1/Z3 Liquid Glass surface with concentric-ready radius, directional specular rim,
- * and WCAG-safe translucent fill across Light and Dark modes.
+ * Crisp architectural frosted glass surface with soft diffused shadow
+ * and delicate 1px specular top rim.
  */
 export const GlassPlatter: React.FC<GlassPlatterProps> = ({
   children,
-  radius = 28,
+  radius = RADIUS.xl,
   intensity,
+  tone = 'auto',
   style,
   contentStyle,
 }) => {
   const { isDark } = useTheme();
-  const blurIntensity = intensity ?? (isDark ? 34 : 48);
+  const darkSurface = tone === 'dark' || isDark;
+  const blurIntensity = intensity ?? (darkSurface ? 32 : 44);
 
-  const surfaceTint = isDark ? 'rgba(17, 25, 21, 0.76)' : 'rgba(255, 255, 255, 0.78)';
-  const rimBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.88)';
-  const topHighlight = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.95)';
+  const surfaceTint = darkSurface ? 'rgba(16, 25, 21, 0.80)' : 'rgba(255, 255, 255, 0.84)';
+  const rimBorder = darkSurface ? 'rgba(255, 255, 255, 0.11)' : 'rgba(13, 21, 18, 0.06)';
+  const topHighlight = darkSurface ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.92)';
 
   return (
     <View
       style={[
         styles.outer,
+        softShadow(isDark, 'md'),
         {
           borderRadius: radius,
           borderColor: rimBorder,
-          shadowColor: isDark ? '#000000' : '#0C1712',
-          shadowOpacity: isDark ? 0.36 : 0.08,
         },
         style,
       ]}
     >
       <BlurView
         intensity={blurIntensity}
-        tint={isDark ? 'dark' : 'light'}
+        tint={darkSurface ? 'dark' : 'light'}
         experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
         style={StyleSheet.absoluteFill}
       />
@@ -62,15 +65,12 @@ const styles = StyleSheet.create({
   outer: {
     overflow: 'hidden',
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 12 },
-    shadowRadius: 28,
-    elevation: 6,
   },
   specularTop: {
     position: 'absolute',
     top: 0,
-    left: 20,
-    right: 20,
+    left: 16,
+    right: 16,
     height: 1,
   },
 });

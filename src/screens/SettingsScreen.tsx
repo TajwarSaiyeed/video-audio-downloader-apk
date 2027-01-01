@@ -1,15 +1,24 @@
 import * as Haptics from 'expo-haptics';
-import { Cpu, HardDrive, Monitor, Moon, RefreshCw, Sun, Trash2 } from 'lucide-react-native';
+import {
+  Cpu,
+  HardDrive,
+  Monitor,
+  Moon,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+  Trash2,
+} from 'lucide-react-native';
 import type React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
-import { FLOATING_DOCK_CLEARANCE } from '@/components/BottomNav';
+import { BOTTOM_BAR_CLEARANCE } from '@/components/BottomNav';
 import { cleanupPartialTempFiles } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { useSettingsStore } from '@/store/use-settings-store';
-import { RADIUS, SPACE } from '@/theme/tokens';
+import { RADIUS, SPACE, softShadow } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { ThemePreference } from '@/types/media';
 import { formatBytes, getPresetsByMode } from '@/utils/formatters';
@@ -21,7 +30,7 @@ const THEME_OPTIONS: ReadonlyArray<{ id: ThemePreference; label: string }> = [
 ];
 
 export const SettingsScreen: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
   const themeMode = useSettingsStore((s) => s.themeMode);
@@ -78,7 +87,7 @@ export const SettingsScreen: React.FC = () => {
           styles.content,
           {
             paddingTop: Math.max(insets.top, SPACE.md) + SPACE.sm,
-            paddingBottom: Math.max(insets.bottom, SPACE.md) + FLOATING_DOCK_CLEARANCE,
+            paddingBottom: Math.max(insets.bottom, SPACE.md) + BOTTOM_BAR_CLEARANCE,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -88,16 +97,20 @@ export const SettingsScreen: React.FC = () => {
             Settings
           </AppText>
           <AppText variant="meta" tone="secondary">
-            Theme, offline compression & yt-dlp engine
+            Theme, offline presets &amp; on-device engine
           </AppText>
         </View>
 
         {/* Appearance */}
-        <AppText variant="meta" weight="semiBold" tone="secondary" style={styles.sectionLabel}>
+        <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
           Appearance
         </AppText>
         <View
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.card,
+            softShadow(isDark, 'sm'),
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
         >
           <View style={[styles.themeSegment, { backgroundColor: colors.surfaceMuted }]}>
             {THEME_OPTIONS.map((opt) => {
@@ -153,11 +166,15 @@ export const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Offline Quality Defaults */}
-        <AppText variant="meta" weight="semiBold" tone="secondary" style={styles.sectionLabel}>
+        <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
           Offline defaults
         </AppText>
         <View
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.card,
+            softShadow(isDark, 'sm'),
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
         >
           <View style={styles.block}>
             <AppText variant="body" weight="semiBold">
@@ -176,8 +193,8 @@ export const SettingsScreen: React.FC = () => {
                     style={[
                       styles.chip,
                       {
-                        backgroundColor: selected ? colors.accentSoft : colors.bg,
-                        borderColor: selected ? colors.accent : colors.border,
+                        backgroundColor: selected ? colors.accentSoft : colors.surfaceMuted,
+                        borderColor: selected ? colors.accent : 'transparent',
                       },
                     ]}
                   >
@@ -195,7 +212,7 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.block}>
             <AppText variant="body" weight="semiBold">
@@ -214,8 +231,8 @@ export const SettingsScreen: React.FC = () => {
                     style={[
                       styles.chip,
                       {
-                        backgroundColor: selected ? colors.accentSoft : colors.bg,
-                        borderColor: selected ? colors.accent : colors.border,
+                        backgroundColor: selected ? colors.accentSoft : colors.surfaceMuted,
+                        borderColor: selected ? colors.accent : 'transparent',
                       },
                     ]}
                   >
@@ -233,12 +250,12 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
-                Show format & size sheet
+                Show format &amp; size sheet
               </AppText>
               <AppText variant="meta" tone="secondary">
                 Preview estimated file sizes before downloading
@@ -252,12 +269,12 @@ export const SettingsScreen: React.FC = () => {
             />
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
-                Embed artwork & tags
+                Embed artwork &amp; tags
               </AppText>
               <AppText variant="meta" tone="secondary">
                 Attach cover thumbnail and metadata via FFmpeg
@@ -271,7 +288,7 @@ export const SettingsScreen: React.FC = () => {
             />
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
@@ -279,7 +296,7 @@ export const SettingsScreen: React.FC = () => {
                 Strip tracking parameters
               </AppText>
               <AppText variant="meta" tone="secondary">
-                Clean si, igsh, fbclid & utm tags on paste
+                Clean si, igsh, fbclid &amp; utm tags on paste
               </AppText>
             </View>
             <Switch
@@ -292,11 +309,15 @@ export const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Native yt-dlp + Rust Engine */}
-        <AppText variant="meta" weight="semiBold" tone="secondary" style={styles.sectionLabel}>
+        <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
           Media engine
         </AppText>
         <View
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.card,
+            softShadow(isDark, 'sm'),
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
         >
           <View style={styles.infoRow}>
             <View style={styles.infoLeft}>
@@ -322,11 +343,11 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.infoRow}>
             <AppText variant="body" tone="secondary">
-              FFmpeg audio & MP4 muxer
+              FFmpeg audio &amp; MP4 muxer
             </AppText>
             <AppText
               variant="meta"
@@ -337,11 +358,11 @@ export const SettingsScreen: React.FC = () => {
             </AppText>
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.infoRow}>
             <AppText variant="body" tone="secondary">
-              Parser & URL core
+              Parser &amp; URL core
             </AppText>
             <AppText variant="meta" weight="semiBold" tone="primary">
               {engineStatus.coreLabel}
@@ -354,7 +375,7 @@ export const SettingsScreen: React.FC = () => {
             style={({ pressed }) => [
               styles.actionButton,
               {
-                backgroundColor: pressed ? colors.accentSoft : colors.bg,
+                backgroundColor: pressed ? colors.accentSoft : colors.surfaceMuted,
                 borderColor: colors.accentBorder,
               },
             ]}
@@ -371,11 +392,15 @@ export const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Offline Storage */}
-        <AppText variant="meta" weight="semiBold" tone="secondary" style={styles.sectionLabel}>
+        <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
           Offline storage
         </AppText>
         <View
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.card,
+            softShadow(isDark, 'sm'),
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
         >
           <View style={styles.infoRow}>
             <View style={styles.infoLeft}>
@@ -389,15 +414,12 @@ export const SettingsScreen: React.FC = () => {
             </AppText>
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
           <View style={styles.storageActions}>
             <Pressable
               onPress={handleCleanTemp}
-              style={[
-                styles.secondaryBtn,
-                { backgroundColor: colors.bg, borderColor: colors.border },
-              ]}
+              style={[styles.secondaryBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <AppText variant="meta" weight="semiBold" tone="primary">
                 Clean temp files
@@ -409,10 +431,7 @@ export const SettingsScreen: React.FC = () => {
                 clearFailedAndCancelled();
                 showToast('Cleared failed records');
               }}
-              style={[
-                styles.secondaryBtn,
-                { backgroundColor: colors.bg, borderColor: colors.border },
-              ]}
+              style={[styles.secondaryBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <Trash2 size={14} color={colors.inkSecondary} strokeWidth={1.9} />
               <AppText variant="meta" weight="semiBold" tone="primary">
@@ -422,13 +441,17 @@ export const SettingsScreen: React.FC = () => {
           </View>
         </View>
 
-        <View style={styles.footer}>
-          <AppText variant="meta" tone="muted" style={styles.footerText}>
-            VidSave v1.0.0 · Open-source offline media tool
-          </AppText>
-          <AppText variant="meta" tone="muted" style={styles.footerText}>
-            Powered by yt-dlp, youtubedl-android, FFmpeg & Rust JNI
-          </AppText>
+        {/* Privacy & Free License Notice */}
+        <View style={[styles.privacyCard, { backgroundColor: colors.surfaceMuted }]}>
+          <ShieldCheck size={18} color={colors.accent} strokeWidth={1.9} />
+          <View style={styles.privacyCopy}>
+            <AppText variant="meta" weight="semiBold">
+              Free &amp; Non-Commercial · Zero Data Collection
+            </AppText>
+            <AppText variant="meta" tone="secondary">
+              Runs 100% on-device. No analytics, no ads, no accounts.
+            </AppText>
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -441,7 +464,6 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: SPACE.md,
-    paddingBottom: SPACE.xl,
   },
   pageHeader: {
     marginBottom: SPACE.lg,
@@ -449,7 +471,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     marginBottom: SPACE.sm,
-    marginTop: SPACE.sm,
+    marginTop: SPACE.xs,
   },
   card: {
     borderRadius: RADIUS.lg,
@@ -466,8 +488,8 @@ const styles = StyleSheet.create({
   },
   themeOption: {
     flex: 1,
-    height: 40,
-    borderRadius: RADIUS.sm + 2,
+    height: 38,
+    borderRadius: RADIUS.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -483,7 +505,7 @@ const styles = StyleSheet.create({
   chip: {
     flex: 1,
     height: 36,
-    borderRadius: RADIUS.sm + 2,
+    borderRadius: RADIUS.sm,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -515,10 +537,10 @@ const styles = StyleSheet.create({
   statusBadge: {
     paddingHorizontal: SPACE.sm + 2,
     paddingVertical: 4,
-    borderRadius: RADIUS.sm,
+    borderRadius: RADIUS.xs + 2,
   },
   actionButton: {
-    height: 46,
+    height: 44,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     flexDirection: 'row',
@@ -533,19 +555,22 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     flex: 1,
     height: 40,
-    borderRadius: RADIUS.md - 2,
-    borderWidth: 1,
+    borderRadius: RADIUS.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  footer: {
+  privacyCard: {
+    borderRadius: RADIUS.lg,
+    padding: SPACE.md,
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: SPACE.md,
-    gap: 4,
+    gap: SPACE.sm + 4,
+    marginBottom: SPACE.sm,
   },
-  footerText: {
-    textAlign: 'center',
+  privacyCopy: {
+    flex: 1,
+    gap: 2,
   },
 });

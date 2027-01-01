@@ -68,10 +68,10 @@ const ActiveAudioSession: React.FC<{ track: DownloadRecord }> = ({ track }) => {
       pointerEvents="box-none"
       style={[
         styles.wrap,
-        { bottom: Math.max(insets.bottom, SPACE.sm) + BOTTOM_NAV_HEIGHT + SPACE.md },
+        { bottom: Math.max(insets.bottom, SPACE.sm) + BOTTOM_NAV_HEIGHT + SPACE.sm },
       ]}
     >
-      <GlassPlatter radius={RADIUS.lg + 4} intensity={isDark ? 38 : 52}>
+      <GlassPlatter radius={RADIUS.lg} intensity={isDark ? 36 : 48}>
         <View style={[styles.progressTrack, { backgroundColor: colors.progressTrack }]}>
           <View
             style={[
@@ -109,9 +109,9 @@ const ActiveAudioSession: React.FC<{ track: DownloadRecord }> = ({ track }) => {
               style={[styles.playBtn, { backgroundColor: colors.ctaBg }]}
             >
               {status.playing ? (
-                <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
+                <Pause size={15} color="#FFFFFF" fill="#FFFFFF" />
               ) : (
-                <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1.5 }} />
+                <Play size={15} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1.5 }} />
               )}
             </Pressable>
             {hasMultiple && (
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   progressTrack: {
-    height: 3,
+    height: 2.5,
     width: '100%',
   },
   progressFill: {
@@ -162,9 +162,9 @@ const styles = StyleSheet.create({
     gap: SPACE.sm + 2,
   },
   artWell: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   playBtn: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

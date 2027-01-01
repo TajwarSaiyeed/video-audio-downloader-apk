@@ -1,8 +1,16 @@
+import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Download, House, SlidersHorizontal } from 'lucide-react-native';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Animated,
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
@@ -10,23 +18,30 @@ import { RADIUS, SPACE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { AppTab } from '@/types/media';
 import { AppText } from './AppText';
-import { GlassPlatter } from './GlassPlatter';
 
-const DOCK_PADDING = 6;
-export const BOTTOM_NAV_HEIGHT = 64;
-export const FLOATING_DOCK_CLEARANCE = 96;
+const BAR_PADDING = 10;
+export const BOTTOM_NAV_HEIGHT = 60;
+export const BOTTOM_BAR_CLEARANCE = 88;
 
-const TABS: ReadonlyArray<{ id: AppTab; label: string }> = [
+export const APP_TABS: ReadonlyArray<{ id: AppTab; label: string }> = [
   { id: 'home', label: 'Home' },
   { id: 'downloads', label: 'Downloads' },
   { id: 'settings', label: 'Settings' },
 ];
 
-export const BottomNav: React.FC = () => {
+interface BottomNavProps {
+  scrollProgress: Animated.AnimatedInterpolation<number>;
+  onSelectIndex: (index: number) => void;
+}
+
+/**
+ * Clean frosted glass anchored bottom bar (RedotPay architectural rhythm)
+ * whose sliding active indicator tracks horizontal page swipes 1:1 on the native thread.
+ */
+export const BottomNav: React.FC<BottomNavProps> = ({ scrollProgress, onSelectIndex }) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const activeTab = useNavigationStore((s) => s.activeTab);
-  const setTab = useNavigationStore((s) => s.setTab);
   const activeCount = useDownloadsStore(
     (s) =>
       s.records.filter(
@@ -41,139 +56,143 @@ export const BottomNav: React.FC = () => {
   );
 
   const [rowWidth, setRowWidth] = useState(0);
-  const activeIndex = Math.max(
-    0,
-    TABS.findIndex((t) => t.id === activeTab)
-  );
-  const position = useRef(new Animated.Value(activeIndex)).current;
-
-  useEffect(() => {
-    Animated.spring(position, {
-      toValue: activeIndex,
-      stiffness: 380,
-      damping: 30,
-      mass: 0.85,
-      useNativeDriver: true,
-    }).start();
-  }, [activeIndex, position]);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     setRowWidth(event.nativeEvent.layout.width);
   };
 
-  const slot = rowWidth > 0 ? (rowWidth - DOCK_PADDING * 2) / TABS.length : 0;
+  const slot = rowWidth > 0 ? (rowWidth - BAR_PADDING * 2) / APP_TABS.length : 0;
+  const indicatorWidth = Math.max(0, slot - 16);
   const translateX =
     slot > 0
-      ? position.interpolate({
-          inputRange: TABS.map((_, i) => i),
-          outputRange: TABS.map((_, i) => DOCK_PADDING + i * slot),
+      ? scrollProgress.interpolate({
+          inputRange: APP_TABS.map((_, i) => i),
+          outputRange: APP_TABS.map((_, i) => BAR_PADDING + i * slot + 8),
+          extrapolate: 'clamp',
         })
       : 0;
 
-  const handlePress = (tab: AppTab) => {
+  const handlePress = (index: number, tab: AppTab) => {
     if (tab !== activeTab) {
       void Haptics.selectionAsync().catch(() => undefined);
-      setTab(tab);
     }
+    onSelectIndex(index);
   };
 
   return (
     <View
-      pointerEvents="box-none"
-      style={[styles.dockWrap, { bottom: Math.max(insets.bottom, SPACE.sm) + SPACE.sm }]}
+      style={[
+        styles.barOuter,
+        {
+          borderTopColor: colors.navBorder,
+          paddingBottom: Math.max(insets.bottom, SPACE.sm),
+        },
+      ]}
     >
-      <GlassPlatter radius={RADIUS.pill} intensity={isDark ? 42 : 56}>
-        <View style={styles.row} onLayout={handleLayout}>
-          {slot > 0 && (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.slidingCapsule,
-                {
-                  width: slot,
-                  backgroundColor: colors.navPill,
-                  transform: [{ translateX }],
-                },
-              ]}
-            />
-          )}
+      <BlurView
+        intensity={isDark ? 38 : 54}
+        tint={isDark ? 'dark' : 'light'}
+        experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.navBg }]}
+      />
 
-          {TABS.map((tab) => {
-            const selected = tab.id === activeTab;
-            const iconColor = selected ? colors.accent : colors.inkMuted;
-            const strokeWidth = selected ? 2.15 : 1.75;
+      <View style={styles.row} onLayout={handleLayout}>
+        {slot > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.slidingHighlight,
+              {
+                width: indicatorWidth,
+                backgroundColor: colors.navPill,
+                transform: [{ translateX }],
+              },
+            ]}
+          />
+        )}
 
-            return (
-              <Pressable
-                key={tab.id}
-                onPress={() => handlePress(tab.id)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                accessibilityLabel={tab.label}
-                style={styles.tabButton}
-              >
-                <View style={styles.tabInner}>
-                  {tab.id === 'home' && (
-                    <House size={19} color={iconColor} strokeWidth={strokeWidth} />
-                  )}
-                  {tab.id === 'downloads' && (
-                    <View>
-                      <Download size={19} color={iconColor} strokeWidth={strokeWidth} />
-                      {activeCount > 0 && (
-                        <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-                          <AppText
-                            variant="meta"
-                            weight="bold"
-                            tone="inverse"
-                            tabular
-                            style={styles.badgeText}
-                          >
-                            {activeCount > 9 ? '9+' : activeCount}
-                          </AppText>
-                        </View>
-                      )}
-                    </View>
-                  )}
-                  {tab.id === 'settings' && (
-                    <SlidersHorizontal size={19} color={iconColor} strokeWidth={strokeWidth} />
-                  )}
-                  <AppText
-                    variant="meta"
-                    weight={selected ? 'semiBold' : 'medium'}
-                    tone={selected ? 'accent' : 'muted'}
-                    numberOfLines={1}
-                  >
-                    {tab.label}
-                  </AppText>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </GlassPlatter>
+        {APP_TABS.map((tab, index) => {
+          const selected = tab.id === activeTab;
+          const iconColor = selected ? colors.accent : colors.inkMuted;
+          const strokeWidth = selected ? 2.15 : 1.75;
+
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => handlePress(index, tab.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={tab.label}
+              style={styles.tabButton}
+            >
+              <View style={styles.tabInner}>
+                {tab.id === 'home' && (
+                  <House size={19} color={iconColor} strokeWidth={strokeWidth} />
+                )}
+                {tab.id === 'downloads' && (
+                  <View>
+                    <Download size={19} color={iconColor} strokeWidth={strokeWidth} />
+                    {activeCount > 0 && (
+                      <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+                        <AppText
+                          variant="meta"
+                          weight="bold"
+                          tone="inverse"
+                          tabular
+                          style={styles.badgeText}
+                        >
+                          {activeCount > 9 ? '9+' : activeCount}
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+                )}
+                {tab.id === 'settings' && (
+                  <SlidersHorizontal size={19} color={iconColor} strokeWidth={strokeWidth} />
+                )}
+                <AppText
+                  variant="meta"
+                  weight={selected ? 'semiBold' : 'medium'}
+                  tone={selected ? 'accent' : 'muted'}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </AppText>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  dockWrap: {
+  barOuter: {
     position: 'absolute',
-    left: SPACE.md,
-    right: SPACE.md,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
     zIndex: 30,
   },
   row: {
     height: BOTTOM_NAV_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: DOCK_PADDING,
+    paddingHorizontal: BAR_PADDING,
   },
-  slidingCapsule: {
+  slidingHighlight: {
     position: 'absolute',
     left: 0,
-    top: DOCK_PADDING,
-    bottom: DOCK_PADDING,
-    borderRadius: RADIUS.pill,
+    top: 7,
+    bottom: 7,
+    borderRadius: RADIUS.md,
   },
   tabButton: {
     flex: 1,
