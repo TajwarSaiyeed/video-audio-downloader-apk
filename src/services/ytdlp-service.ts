@@ -88,6 +88,22 @@ export function calculateOfflineStorageBytes(): { totalBytes: number; fileCount:
   return { totalBytes, fileCount };
 }
 
+export function extractFriendlyError(err: unknown, fallback: string): string {
+  if (!(err instanceof Error) || !err.message) return fallback;
+  const raw = err.message.trim();
+  const caused =
+    raw
+      .split(/Caused by:\s*/i)
+      .pop()
+      ?.trim() || raw;
+  const cleaned = caused
+    .replace(/^[a-z0-9_.$]+Exception:\s*/i, '')
+    .replace(/^ERROR:\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > 0 ? cleaned.slice(0, 110) : fallback;
+}
+
 export async function initializeNativeEngine(): Promise<EngineStatus> {
   if (!isNativeYtDlpAvailable || !YtDlpBridge) {
     return {

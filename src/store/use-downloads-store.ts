@@ -7,6 +7,7 @@ import {
   cleanupPartialTempFiles,
   deleteLocalFile,
   executeMediaDownload,
+  extractFriendlyError,
   initializeNativeEngine,
   updateNativeEngine,
   verifyLocalFileExists,
@@ -124,8 +125,10 @@ async function runQueueWorker(): Promise<void> {
           cancelledIds.delete(next.id);
           continue;
         }
-        const message =
-          err instanceof Error ? err.message : 'Download failed. Check your connection and retry.';
+        const message = extractFriendlyError(
+          err,
+          'Download failed. Check your connection and retry.'
+        );
         useDownloadsStore.setState((state) => {
           const updated = state.records.map((r) =>
             r.id === next.id
@@ -216,7 +219,7 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
       set({ engineStatus: status, engineInitializing: false });
       return status;
     } catch (err) {
-      const reason = err instanceof Error && err.message ? err.message.slice(0, 64) : 'Init failed';
+      const reason = extractFriendlyError(err, 'Init failed').slice(0, 64);
       const fallback: EngineStatus = {
         ready: false,
         ytdlpVersion: 'unavailable',

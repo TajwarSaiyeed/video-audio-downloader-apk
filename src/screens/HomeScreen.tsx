@@ -38,7 +38,7 @@ import { ItemActionsSheet } from '@/components/ItemActionsSheet';
 import { QuickPresetSheet } from '@/components/QuickPresetSheet';
 import { useItemActions } from '@/hooks/use-item-actions';
 import { interpolate, useI18n } from '@/messages';
-import { fetchMediaInfo, normalizeMediaUrl } from '@/services/ytdlp-service';
+import { extractFriendlyError, fetchMediaInfo, normalizeMediaUrl } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { useSettingsStore } from '@/store/use-settings-store';
@@ -206,7 +206,7 @@ export const HomeScreen: React.FC = () => {
           options,
         });
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Could not fetch media details', 'error');
+        showToast(extractFriendlyError(err, 'Could not fetch media details'), 'error');
       } finally {
         setFetching(false);
       }
