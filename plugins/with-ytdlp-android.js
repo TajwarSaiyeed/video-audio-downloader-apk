@@ -25,10 +25,12 @@ const V35_XML = `<resources>
  * and registers VidSave as a native Android Share target for plain-text URLs.
  */
 function withYtDlpAndroid(config) {
-  // 1. AndroidManifest: extractNativeLibs="true" + ACTION_SEND text/plain share target
+  // 1. AndroidManifest: ACTION_SEND text/plain share target + legacy external storage flag
+  // Note: AGP 9 / Gradle 9 forbids setting android:extractNativeLibs="true" in AndroidManifest.xml;
+  // it is handled cleanly via jniLibs.useLegacyPackaging = true in app/build.gradle below.
   config = withAndroidManifest(config, (mod) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
-    app.$['android:extractNativeLibs'] = 'true';
+    delete app.$['android:extractNativeLibs'];
     app.$['android:requestLegacyExternalStorage'] = 'true';
 
     const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults);
@@ -54,7 +56,7 @@ function withYtDlpAndroid(config) {
     const contents = mod.modResults.contents;
     if (!contents.includes('useLegacyPackaging')) {
       const legacyBlock = `
-    packagingOptions {
+    packaging {
         jniLibs {
             useLegacyPackaging = true
         }

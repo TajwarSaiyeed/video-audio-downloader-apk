@@ -180,6 +180,8 @@ export default function App() {
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
+    'Bornomala-Regular': require('./assets/fonts/Bornomala-Regular.ttf'),
+    'Bornomala-Bold': require('./assets/fonts/Bornomala-Bold.ttf'),
   });
 
   useEffect(() => {
