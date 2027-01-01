@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
+import { FLOATING_DOCK_CLEARANCE } from '@/components/BottomNav';
 import { DownloadCard } from '@/components/DownloadCard';
 import { ItemActionsSheet } from '@/components/ItemActionsSheet';
 import { useItemActions } from '@/hooks/use-item-actions';
@@ -231,7 +232,10 @@ export const DownloadsScreen: React.FC = () => {
         sections={sections}
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: Math.max(insets.bottom, SPACE.md) + FLOATING_DOCK_CLEARANCE },
+        ]}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderSectionHeader={({ section }) => (
           <AppText variant="meta" weight="semiBold" tone="secondary" style={styles.sectionTitle}>

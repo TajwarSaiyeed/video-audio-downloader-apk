@@ -1,46 +1,95 @@
-# VidSave — Offline Video & Audio Downloader (APK)
+<p align="center">
+  <img src="docs/banner.png" alt="VidSave — Offline Video & Audio Downloader for Android" width="100%" />
+</p>
 
-Open-source, on-device Android video & audio downloader built with **Expo SDK 58 (React Native 0.88)**, **`yt-dlp` + `FFmpeg`** (`youtubedl-android`), and a **Rust JNI** native core (`rust/vidsave-core`). Includes a static public landing page (`landing/`) ready for Vercel.
+<p align="center">
+  <img src="assets/icon.png" alt="VidSave Logo" width="84" />
+</p>
+
+<h1 align="center">VidSave</h1>
+
+<p align="center">
+  <strong>Open-source offline video &amp; audio downloader APK for Android.</strong><br />
+  Powered by on-device <code>yt-dlp</code>, bundled <code>FFmpeg</code>, and a native <strong>Rust JNI</strong> core — zero backend server, zero ads, dual Light &amp; Dark Liquid Glass UI.
+</p>
+
+<p align="center">
+  <a href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk">
+    <img src="https://img.shields.io/badge/Download-Android%20APK-008E48?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
+  </a>
+  <a href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/actions/workflows/android-release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/TajwarSaiyeed/video-audio-downloader-apk/android-release.yml?branch=main&style=for-the-badge&label=APK%20Build" alt="Android APK Build Status" />
+  </a>
+  <a href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/TajwarSaiyeed/video-audio-downloader-apk/ci.yml?branch=dev&style=for-the-badge&label=CI%20Checks" alt="CI Checks" />
+  </a>
+</p>
+
+---
 
 ## Highlights
-- **100% On-Device `yt-dlp` + `FFmpeg`**: Supports YouTube, Shorts, Instagram Reels, TikTok, Facebook, X, SoundCloud, Vimeo, and 1,000+ sites with zero backend server.
-- **Small Offline Files First**: Curated `360p Saver`, `480p Compact` (default H.264+AAC MP4), `720p HD`, `1080p`, plus `MP3 128k`, `M4A 128k`, and `MP3 320k`.
-- **In-App `yt-dlp` Self-Update**: One tap in **Settings → Update yt-dlp extractors** refreshes extractors without rebuilding the APK.
-- **Dual Light & Dark Themes**: Harmonized forest-emerald palette matching the VidSave icon across Light, Dark, and System modes.
-- **Offline Players & Share Integration**: Built-in offline video modal (`expo-video`), persistent docked audio mini-player (`expo-audio`), Android Gallery export, and **Share → VidSave** intent support.
-- **Native Rust JNI Core**: `rust/vidsave-core` compiles via `cargo-ndk` into `libvidsave_core.so` for URL normalization, tracker stripping, `yt-dlp` stdout progress parsing, and filename sanitization (with automatic Kotlin fallback).
+
+- **100% On-Device `yt-dlp` + `FFmpeg`** (`io.github.junkfood02.youtubedl-android:0.18.1`): Supports YouTube, Shorts, Instagram Reels, TikTok, Facebook, X, SoundCloud, Vimeo, and 1,000+ sites directly on your phone.
+- **Built for Small Offline Files**: Curated hardware-friendly H.264+AAC presets — `360p Saver`, `480p Compact` (default offline pick), `720p HD`, `1080p`, plus `MP3 128k`, `M4A 128k`, and `MP3 320k`.
+- **In-App `yt-dlp` Self-Update**: Refresh extractors anytime from **Settings → Update yt-dlp extractors** without rebuilding the APK.
+- **Native Rust JNI Core (`rust/vidsave-core`)**: Cross-compiled to `libvidsave_core.so` via `cargo-ndk` for URL extraction, tracker stripping (`si`, `igsh`, `fbclid`, `utm_*`), `yt-dlp` progress parsing, and Android-safe filename sanitization (automatically falls back to Kotlin when building without Rust).
+- **Dual Light & Dark Liquid Glass UI**: Strict 8-point grid, 4-step `Plus Jakarta Sans` type scale with `tabular-nums`, frosted Liquid Glass hero platter and floating dock (`expo-blur`), dual-tone ambient light blooms, and zero OS emojis or fake paywalls.
+- **Offline Playback & Android Share Sheet**: Built-in offline video modal (`expo-video`), floating offline audio mini-player (`expo-audio`), Android Gallery export, and **Share → VidSave** intent capture.
+
+---
 
 ## Local Development & APK Builds
 
-### Preview UI in Expo Go
+### 1. Preview UI in Expo Go
 ```bash
 pnpm install
 pnpm run start:clear
 ```
-*(Note: Expo Go previews the full Light/Dark UI and navigation; actual on-device `yt-dlp` downloads run inside the compiled Android APK.)*
+> Expo Go previews the full Light/Dark UI and navigation. Real on-device `yt-dlp` downloading requires the compiled Android APK / Development Build.
 
-### Build APK Locally (EAS Local)
+### 2. Build APK Locally (EAS Local)
 ```bash
 pnpm run build:apk
 ```
 Outputs `./vidsave.apk`.
 
-### Build APK Locally (Direct Gradle, no EAS login needed)
+### 3. Build APK Locally (Direct Gradle, no EAS login needed)
 ```bash
 pnpm run build:apk:gradle
 ```
 
-### Compile Rust JNI Core Locally (Optional)
+### 4. Compile Native Rust JNI Core Locally (Optional)
 ```bash
 pnpm run build:rust
 pnpm run build:apk
 ```
 
-## CI/CD & Vercel Deployment
+---
 
-- **APK Release CI (`.github/workflows/android-release.yml`)**: Runs automatically when PRs merge into `main` (never on `dev`, and skipped via `paths-ignore` when only `landing/**` or Markdown docs change). Uses pnpm, Cargo/Rust, prebuilt `cargo-ndk`, and Gradle caches to build `arm64-v8a` `vidsave.apk` and publish it as the latest GitHub Release.
-- **Landing Page on Vercel (`landing/`)**:
-  1. Import `TajwarSaiyeed/video-audio-downloader-apk` in Vercel.
-  2. Set **Root Directory** to `landing` and **Framework Preset** to `Other` (no build command needed).
-  3. `landing/vercel.json` runs `bash ./scripts/vercel-ignore.sh` on every push — if no files inside `landing/` changed, Vercel cancels the build immediately so zero build resources are spent.
-  4. Download buttons automatically link to `releases/latest/download/vidsave.apk` and hydrate live release version & APK size from the GitHub Releases API.
+## CI/CD & Public Landing Page (Vercel)
+
+### Automated GitHub Actions APK Releases
+- **Never push directly to `main`** — develop on `dev` (or feature branches) and merge into `main` via Pull Request.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs TypeScript, Biome, Expo config/autolinking verification, and Rust `cargo test` on every push to `dev` and PR.
+- [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml) runs **only** on merges to `main` (ignoring `landing/**` and Markdown docs), caches pnpm, Cargo, `cargo-ndk`, and Gradle (`--build-cache -PreactNativeArchitectures=arm64-v8a`), bundles `libvidsave_core.so` + `yt-dlp` + `FFmpeg`, and publishes `vidsave.apk` to GitHub Releases.
+
+### Deploy Public Landing Page (`landing/`) to Vercel
+1. Open [Vercel](https://vercel.com/new) and import `TajwarSaiyeed/video-audio-downloader-apk`.
+2. Under **Root Directory**, click **Edit** and select **`landing`**.
+3. Leave **Framework Preset** as **`Other`**, **Build Command** empty, and **Output Directory** empty (default).
+4. Click **Deploy**.
+
+**Zero wasted Vercel builds:** [`landing/vercel.json`](landing/vercel.json) configures Vercel's Ignored Build Step (`bash ./scripts/vercel-ignore.sh`). Whenever you push app/Android/Rust changes that do **not** touch `landing/`, Vercel automatically skips the deployment in seconds.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Mobile UI | Expo SDK 58, React Native 0.88, React 19, TypeScript, Zustand, `expo-blur`, `lucide-react-native` |
+| Native Media Engine | Kotlin Expo Module (`modules/ytdlp-bridge`) + `youtubedl-android` (`yt-dlp` + `FFmpeg`) |
+| Native Utility Core | Rust (`rust/vidsave-core`) compiled via `cargo-ndk` (JNI) with Kotlin fallback |
+| Offline Storage | `expo-file-system` (media files) + `@react-native-async-storage/async-storage` (metadata) |
+| Public Landing | Zero-dependency static HTML/CSS/JS (`landing/`) on Vercel |
+| Tooling | `pnpm`, Biome, GitHub Actions |

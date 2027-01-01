@@ -11,8 +11,11 @@ Open-source offline video & audio downloader Android app (**Expo SDK 58**, **Rea
 - **Typography & Grid**:
   - `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) imported via weight subpaths so unused font files are excluded from the APK.
   - Strict 8pt spatial grid (`4 / 8 / 16 / 24 / 32px`) and strict 4-step type scale (`28 / 17 / 15 / 13px`) with `tabular-nums` on every file size, duration, bitrate, speed, ETA, and percentage.
-- **Zero AI Slop**:
+- **Zero AI Slop & Liquid Glass**:
   - No purple/indigo gradients, no OS emojis in UI chrome (`lucide-react-native` stroke icons only), no fake paywalls, crowns, or marketing filler inside the app.
+  - Liquid Glass (`src/components/GlassPlatter.tsx` via `expo-blur` + `src/components/AmbientBackdrop.tsx` dual-tone emerald/teal ambient blooms) is applied strictly to Z1/Z3 outer surfaces (Hero capture platter, detached floating dock `BottomNav`, and docked `OfflineAudioBar`) — never nested inside scrolling download rows.
+  - `metro.config.js` pins `react`, `react-native`, and `react-native-svg` to single hoisted paths so `pnpm` never registers duplicate native views (`RNSVGCircle`).
+  - `index.ts` guards `NativeSplash.setOptions` with `!isRunningInExpoGo()` so Expo Go emits zero splash warnings.
   - Every UI surface must work cleanly in both Light and Dark themes.
 
 ## Local Storage & Caching (Important — Expo SDK 58)
