@@ -1,0 +1,50 @@
+VidSave Free Non-Commercial Public License (v1.0)
+Copyright (c) 2027 Tajwar Saiyeed
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software, source code, Android APK builds, and associated documentation
+files (the "Software"), to download, install, run, inspect, study, modify, and
+redistribute the Software strictly for personal, educational, or non-commercial
+purposes, subject to ALL of the following conditions:
+
+1. Strictly Free & Non-Commercial Use Only
+   - The Software must remain completely free of charge to end users.
+   - You may NOT sell the Software, charge payment, require subscriptions or
+     paid unlock tiers, embed paywalls, inject advertisements, or incorporate
+     the Software (in whole or in part) into any commercial or paid product,
+     service, or app store listing without prior written permission from the
+     copyright holder.
+
+2. Zero Data Collection & User Privacy
+   - Any modified build or redistribution of the Software MUST preserve user
+     privacy: it must NOT add telemetry, analytics tracking, user profiling,
+     ad SDKs, credential harvesting, or covert background data collection.
+
+3. No Harm & Lawful Ethical Use
+   - The Software is provided strictly as a personal offline media tool.
+   - You may NOT use, modify, or distribute the Software for harmful, abusive,
+     malicious, deceptive, or unlawful purposes, or in any manner that violates
+     the rights, safety, or privacy of others.
+   - End users are solely responsible for ensuring that any media downloaded
+     with the Software complies with applicable laws and content rights.
+
+4. Attribution & Share-Alike
+   - The above copyright notice and this license notice shall be included in
+     all copies or substantial portions of the Software.
+   - Any public fork, modified build, or redistributed APK derived from this
+     Software must be distributed free of charge under these same terms.
+
+5. Third-Party Open-Source Components
+   - This project integrates independent open-source software components,
+     including yt-dlp (The Unlicense), youtubedl-android (GPL-3.0), FFmpeg
+     (LGPL/GPL), React Native & Expo (MIT), and Rust crates (MIT / Apache-2.0).
+   - Each third-party component remains governed by its own respective
+     upstream license.
+
+6. Disclaimer of Warranty
+   - THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+     OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+     MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+     IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+     CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION
+     WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

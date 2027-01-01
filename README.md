@@ -23,6 +23,9 @@
   <a href="https://github.com/TajwarSaiyeed/video-audio-downloader-apk/actions/workflows/ci.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/TajwarSaiyeed/video-audio-downloader-apk/ci.yml?branch=dev&style=for-the-badge&label=CI%20Checks" alt="CI Checks" />
   </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-Free%20Non--Commercial-16A34A?style=for-the-badge" alt="Free Non-Commercial License" />
+  </a>
 </p>
 
 ---
@@ -93,3 +96,13 @@ pnpm run build:apk
 | Offline Storage | `expo-file-system` (media files) + `@react-native-async-storage/async-storage` (metadata) |
 | Public Landing | Zero-dependency static HTML/CSS/JS (`landing/`) on Vercel |
 | Tooling | `pnpm`, Biome, GitHub Actions |
+
+---
+
+## License & Privacy
+
+VidSave is released under the **[VidSave Free Non-Commercial Public License v1.0](LICENSE)**:
+- **100% Free**: Anyone can download, install, study, and share the APK free of charge.
+- **No Paid / Commercial Use**: Cannot be sold, placed behind paywalls/subscriptions, or bundled with ads without written permission.
+- **Zero Data Collection & No Harm**: Runs strictly on-device with zero telemetry, zero tracking, and zero user data collection.
+

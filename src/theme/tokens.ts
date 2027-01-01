@@ -1,3 +1,5 @@
+import type { ViewStyle } from 'react-native';
+
 export interface ThemeColors {
   bg: string;
   bgTint: string;
@@ -6,6 +8,7 @@ export interface ThemeColors {
   surfaceMuted: string;
   border: string;
   borderStrong: string;
+  hairline: string;
   ink: string;
   inkSecondary: string;
   inkMuted: string;
@@ -15,6 +18,11 @@ export interface ThemeColors {
   accentBorder: string;
   ctaBg: string;
   ctaText: string;
+  heroCardBg: string;
+  heroCardBgAlt: string;
+  heroCardBorder: string;
+  heroInputBg: string;
+  heroInputBorder: string;
   progressFill: string;
   progressTrack: string;
   danger: string;
@@ -32,69 +40,81 @@ export interface ThemeColors {
 }
 
 export const LIGHT_COLORS: ThemeColors = {
-  bg: '#F6F8F7',
-  bgTint: '#E8F5EE',
+  bg: '#FFFFFF',
+  bgTint: '#F4F8F6',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
-  surfaceMuted: '#EEF3F0',
-  border: '#E1E8E4',
-  borderStrong: '#C8D6CE',
-  ink: '#0C1712',
-  inkSecondary: '#4D5E55',
-  inkMuted: '#7E8F86',
+  surfaceMuted: '#F3F6F4',
+  border: '#E6ECE9',
+  borderStrong: '#CFD9D4',
+  hairline: '#EEF2F0',
+  ink: '#0D1512',
+  inkSecondary: '#55635C',
+  inkMuted: '#88968F',
   accent: '#008E48',
   accentPressed: '#086C3B',
-  accentSoft: 'rgba(0, 142, 72, 0.10)',
-  accentBorder: 'rgba(0, 142, 72, 0.26)',
+  accentSoft: '#E9F6EF',
+  accentBorder: 'rgba(0, 142, 72, 0.28)',
   ctaBg: '#008E48',
   ctaText: '#FFFFFF',
-  progressFill: '#16A34A',
-  progressTrack: '#DCE8E1',
+  heroCardBg: '#101815',
+  heroCardBgAlt: '#152820',
+  heroCardBorder: 'rgba(255, 255, 255, 0.12)',
+  heroInputBg: 'rgba(255, 255, 255, 0.09)',
+  heroInputBorder: 'rgba(255, 255, 255, 0.16)',
+  progressFill: '#008E48',
+  progressTrack: '#E3ECE7',
   danger: '#DC2626',
   dangerSoft: 'rgba(220, 38, 38, 0.10)',
   warning: '#D97706',
   warningSoft: 'rgba(217, 119, 6, 0.12)',
   success: '#008E48',
-  successSoft: 'rgba(0, 142, 72, 0.10)',
-  navBg: '#FFFFFF',
-  navBorder: '#E1E8E4',
-  navPill: '#E6F4ED',
-  overlayBackdrop: 'rgba(12, 23, 18, 0.48)',
-  badgeOverlay: 'rgba(12, 23, 18, 0.80)',
+  successSoft: '#E9F6EF',
+  navBg: 'rgba(255, 255, 255, 0.86)',
+  navBorder: '#E9EFEC',
+  navPill: '#EDF5F0',
+  overlayBackdrop: 'rgba(12, 21, 17, 0.44)',
+  badgeOverlay: 'rgba(12, 21, 17, 0.78)',
   badgeOverlayText: '#FFFFFF',
 };
 
 export const DARK_COLORS: ThemeColors = {
-  bg: '#0A0F0D',
-  bgTint: '#0E1C15',
-  surface: '#121916',
-  surfaceElevated: '#17211C',
-  surfaceMuted: '#1B2721',
-  border: '#22312A',
-  borderStrong: '#30453B',
-  ink: '#F1F7F4',
-  inkSecondary: '#94A99E',
-  inkMuted: '#64796F',
+  bg: '#0B0E0D',
+  bgTint: '#0F1814',
+  surface: '#121816',
+  surfaceElevated: '#17201C',
+  surfaceMuted: '#1A231F',
+  border: '#212D28',
+  borderStrong: '#2E3F37',
+  hairline: '#1B2520',
+  ink: '#F2F7F4',
+  inkSecondary: '#94A69D',
+  inkMuted: '#65786E',
   accent: '#22C55E',
   accentPressed: '#16A34A',
-  accentSoft: 'rgba(34, 197, 94, 0.15)',
+  accentSoft: 'rgba(34, 197, 94, 0.14)',
   accentBorder: 'rgba(34, 197, 94, 0.34)',
   ctaBg: '#16A34A',
   ctaText: '#FFFFFF',
+  heroCardBg: '#121D18',
+  heroCardBgAlt: '#172E23',
+  heroCardBorder: 'rgba(255, 255, 255, 0.11)',
+  heroInputBg: 'rgba(255, 255, 255, 0.07)',
+  heroInputBorder: 'rgba(255, 255, 255, 0.13)',
   progressFill: '#22C55E',
-  progressTrack: '#22312A',
+  progressTrack: '#212D28',
   danger: '#F87171',
   dangerSoft: 'rgba(248, 113, 113, 0.14)',
   warning: '#FBBF24',
   warningSoft: 'rgba(251, 191, 36, 0.14)',
   success: '#22C55E',
-  successSoft: 'rgba(34, 197, 94, 0.15)',
-  navBg: '#0F1512',
-  navBorder: '#1C2923',
-  navPill: 'rgba(34, 197, 94, 0.16)',
-  overlayBackdrop: 'rgba(0, 0, 0, 0.72)',
-  badgeOverlay: 'rgba(10, 15, 13, 0.86)',
-  badgeOverlayText: '#F1F7F4',
+  successSoft: 'rgba(34, 197, 94, 0.14)',
+  navBg: 'rgba(14, 19, 17, 0.84)',
+  navBorder: '#1D2823',
+  navPill: 'rgba(34, 197, 94, 0.14)',
+  overlayBackdrop: 'rgba(0, 0, 0, 0.70)',
+  badgeOverlay: 'rgba(11, 14, 13, 0.86)',
+  badgeOverlayText: '#F2F7F4',
 };
 
 export const SPACE = {
@@ -105,11 +125,13 @@ export const SPACE = {
   xl: 32,
 } as const;
 
+/** Crisp architectural radii (inspired by clean fintech card geometry — no overly curved bubbles). */
 export const RADIUS = {
+  xs: 6,
   sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  md: 10,
+  lg: 14,
+  xl: 16,
   pill: 999,
 } as const;
 
@@ -126,3 +148,22 @@ export const FONTS = {
   semiBold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
 } as const;
+
+export function softShadow(isDark: boolean, level: 'sm' | 'md' = 'sm'): ViewStyle {
+  if (level === 'md') {
+    return {
+      shadowColor: isDark ? '#000000' : '#0B1712',
+      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: isDark ? 0.36 : 0.09,
+      shadowRadius: 24,
+      elevation: isDark ? 6 : 4,
+    };
+  }
+  return {
+    shadowColor: isDark ? '#000000' : '#0B1712',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: isDark ? 0.24 : 0.05,
+    shadowRadius: 12,
+    elevation: isDark ? 3 : 2,
+  };
+}
