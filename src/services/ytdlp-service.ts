@@ -10,8 +10,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 import type { DownloadPreset } from '@/types/media';
 import { analyzeUrlClient } from '@/utils/formatters';
+import {
+  ensureLegacyWritePermission,
+  hasStoragePermission,
+  requestStoragePermission,
+} from './storage-permission';
+
+export { requestStoragePermission };
 
 const OFFLINE_DIR_NAME = 'vidsave-offline';
 const STORAGE_PERM_ASKED_KEY = '@vidsave_storage_perm_asked';
@@ -197,18 +205,29 @@ export async function cancelNativeDownload(taskId: string): Promise<boolean> {
 }
 
 export async function requestStoragePermissionOnce(): Promise<boolean> {
-  const current = await MediaLibrary.getPermissionsAsync(true);
-  if (current.granted) return true;
+  const granted = await hasStoragePermission();
+  if (granted) return true;
 
   const asked = await AsyncStorage.getItem(STORAGE_PERM_ASKED_KEY);
   if (asked === '1') return false;
 
   await AsyncStorage.setItem(STORAGE_PERM_ASKED_KEY, '1');
-  const res = await MediaLibrary.requestPermissionsAsync(true);
-  return res.granted;
+  return requestStoragePermission();
 }
 
-export async function exportFileToGallery(filePath: string): Promise<void> {
+export async function exportFileToGallery(
+  filePath: string,
+  mode: 'video' | 'audio' = 'video'
+): Promise<void> {
+  if (Platform.OS === 'android' && isNativeYtDlpAvailable && YtDlpBridge) {
+    const canWrite = await ensureLegacyWritePermission();
+    if (!canWrite) {
+      throw new Error('Storage permission is required to save media to your gallery.');
+    }
+    await YtDlpBridge.saveToGallery(filePath, mode);
+    return;
+  }
+
   let permission = await MediaLibrary.getPermissionsAsync(true);
   if (!permission.granted) {
     permission = await MediaLibrary.requestPermissionsAsync(true);

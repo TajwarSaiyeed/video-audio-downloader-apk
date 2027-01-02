@@ -1,6 +1,10 @@
 import type { Messages } from './types';
 
 export const bn: Messages = {
+  splash: {
+    tagline: 'অফলাইন ভিডিও ও অডিও ডাউনলোডার',
+    engineLine: 'On-Device · yt-dlp + FFmpeg',
+  },
   nav: {
     home: 'হোম',
     downloads: 'ডাউনলোড',

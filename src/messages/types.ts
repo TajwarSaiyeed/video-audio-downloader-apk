@@ -12,6 +12,10 @@ export const LANGUAGE_OPTIONS: ReadonlyArray<LanguageOption> = [
 ];
 
 export interface Messages {
+  splash: {
+    tagline: string;
+    engineLine: string;
+  };
   nav: {
     home: string;
     downloads: string;
