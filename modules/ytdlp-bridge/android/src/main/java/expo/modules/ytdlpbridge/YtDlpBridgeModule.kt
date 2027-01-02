@@ -17,9 +17,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.URI
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 class YtDlpBridgeModule : Module() {
-  private val initMutex = Mutex()
+  private val ytdlpMutex = Mutex()
+  private val ffmpegMutex = Mutex()
+  private val cancelledTasks = ConcurrentHashMap<String, AtomicBoolean>()
   @Volatile private var ytdlpReady = false
   @Volatile private var ffmpegReady = false
   @Volatile private var initialSharedUrl: String? = null
@@ -41,7 +47,8 @@ class YtDlpBridgeModule : Module() {
     }
 
     AsyncFunction("initialize") Coroutine { ->
-      ensureInitialized()
+      ensureYtDlpInitialized()
+      ensureFfmpegInitialized()
       buildStatusMap()
     }
 
@@ -67,7 +74,7 @@ class YtDlpBridgeModule : Module() {
     }
 
     AsyncFunction("updateEngine") Coroutine { channel: String ->
-      ensureInitialized()
+      ensureYtDlpInitialized()
       withContext(Dispatchers.IO) {
         val updateChannel = if (channel.equals("nightly", ignoreCase = true)) {
           YoutubeDL.UpdateChannel.NIGHTLY
@@ -84,14 +91,85 @@ class YtDlpBridgeModule : Module() {
     }
 
     AsyncFunction("fetchInfo") Coroutine { url: String ->
-      ensureInitialized()
+      val isFacebook = FacebookExtractor.isFacebookUrl(url)
+      if (isFacebook) {
+        val direct = withContext(Dispatchers.IO) {
+          try {
+            FacebookExtractor.extractDirectMedia(url)
+          } catch (e: Throwable) {
+            Log.w(TAG, "Direct Facebook extract failed, falling back to yt-dlp", e)
+            null
+          }
+        }
+        if (direct != null) {
+          val formatsList = ArrayList<Map<String, Any>>(2)
+          if (direct.sdUrl != null) {
+            formatsList.add(
+              mapOf(
+                "formatId" to "fb_sd",
+                "ext" to "mp4",
+                "height" to 480,
+                "width" to 0,
+                "vcodec" to "avc1",
+                "acodec" to "mp4a",
+                "filesize" to direct.sdBytes,
+                "tbr" to 0.0,
+                "formatNote" to "SD"
+              )
+            )
+          }
+          if (direct.hdUrl != null) {
+            formatsList.add(
+              mapOf(
+                "formatId" to "fb_hd",
+                "ext" to "mp4",
+                "height" to 720,
+                "width" to 0,
+                "vcodec" to "avc1",
+                "acodec" to "mp4a",
+                "filesize" to direct.hdBytes,
+                "tbr" to 0.0,
+                "formatNote" to "HD"
+              )
+            )
+          }
+          return@Coroutine mapOf(
+            "id" to direct.id,
+            "title" to direct.title,
+            "uploader" to direct.uploader,
+            "duration" to direct.durationSec,
+            "thumbnail" to direct.thumbnail,
+            "webpageUrl" to direct.canonicalUrl,
+            "extractor" to "facebook",
+            "formats" to formatsList
+          )
+        }
+      }
+
+      ensureYtDlpInitialized()
       withContext(Dispatchers.IO) {
-        val request = YoutubeDLRequest(url).apply {
+        val targetUrl = if (isFacebook) {
+          FacebookExtractor.resolveCanonicalUrl(url)
+        } else {
+          url
+        }
+        val request = YoutubeDLRequest(targetUrl).apply {
           addOption("--dump-single-json")
           addOption("--skip-download")
           addOption("--no-playlist")
           addOption("--no-warnings")
-          addOption("--socket-timeout", "20")
+          addOption("--no-write-subs")
+          addOption("--no-check-formats")
+          addOption("--ignore-config")
+          addOption("--no-cache-dir")
+          addOption("--socket-timeout", "15")
+          if (isFacebook) {
+            addOption("--user-agent", FacebookExtractor.CHROME_UA)
+            addOption("--add-header", "Accept-Language:en-US,en;q=0.9")
+            addOption("--add-header", "Sec-Fetch-Mode:navigate")
+          } else if (isYouTubeUrl(targetUrl)) {
+            addOption("--extractor-args", "youtube:player_skip=webpage,configs;skip=hls,translated_subs")
+          }
         }
         val response = YoutubeDL.getInstance().execute(request)
         val jsonLine = response.out
@@ -142,128 +220,197 @@ class YtDlpBridgeModule : Module() {
     }
 
     AsyncFunction("startDownload") Coroutine { options: Map<String, Any?> ->
-      ensureInitialized()
-      withContext(Dispatchers.IO) {
-        val taskId = (options["taskId"] as? String).orEmpty().ifBlank {
-          System.currentTimeMillis().toString()
-        }
-        val url = (options["url"] as? String).orEmpty()
-        require(url.isNotBlank()) { "Missing download URL" }
+      val taskId = (options["taskId"] as? String).orEmpty().ifBlank {
+        System.currentTimeMillis().toString()
+      }
+      val cancelFlag = AtomicBoolean(false)
+      cancelledTasks[taskId] = cancelFlag
 
-        val outputDirPath = (options["outputDirPath"] as? String).orEmpty()
-        require(outputDirPath.isNotBlank()) { "Missing output directory" }
+      try {
+        withContext(Dispatchers.IO) {
+          val url = (options["url"] as? String).orEmpty()
+          require(url.isNotBlank()) { "Missing download URL" }
 
-        val titleBase = (options["titleBase"] as? String).orEmpty().ifBlank { "vidsave_media" }
-        val mode = (options["mode"] as? String).orEmpty().ifBlank { "video" }
-        val formatSelector = (options["formatSelector"] as? String).orEmpty()
-        val sortSpec = (options["sortSpec"] as? String).orEmpty()
-        val audioFormat = (options["audioFormat"] as? String).orEmpty().ifBlank { "mp3" }
-        val audioBitrate = (options["audioBitrate"] as? String).orEmpty().ifBlank { "128K" }
-        val embedThumbnail = (options["embedThumbnail"] as? Boolean) ?: true
+          val outputDirPath = (options["outputDirPath"] as? String).orEmpty()
+          require(outputDirPath.isNotBlank()) { "Missing output directory" }
 
-        val cleanDirPath = outputDirPath.removePrefix("file://")
-        val targetDir = File(cleanDirPath)
-        if (!targetDir.exists()) targetDir.mkdirs()
+          val titleBase = (options["titleBase"] as? String).orEmpty().ifBlank { "vidsave_media" }
+          val mode = (options["mode"] as? String).orEmpty().ifBlank { "video" }
+          val formatSelector = (options["formatSelector"] as? String).orEmpty()
+          val sortSpec = (options["sortSpec"] as? String).orEmpty()
+          val audioFormat = (options["audioFormat"] as? String).orEmpty().ifBlank { "mp3" }
+          val audioBitrate = (options["audioBitrate"] as? String).orEmpty().ifBlank { "128K" }
+          val embedThumbnail = (options["embedThumbnail"] as? Boolean) ?: true
 
-        val safeTitle = RustMediaCore.sanitizeFilename(titleBase, 64)
-        val uniqueStem = "${safeTitle}_${taskId.take(6)}"
-        val templatePath = File(targetDir, "$uniqueStem.%(ext)s").absolutePath
+          val cleanDirPath = outputDirPath.removePrefix("file://")
+          val targetDir = File(cleanDirPath)
+          if (!targetDir.exists()) targetDir.mkdirs()
 
-        val request = YoutubeDLRequest(url).apply {
-          addOption("--no-playlist")
-          addOption("--no-mtime")
-          addOption("--newline")
-          addOption("--restrict-filenames")
-          addOption("--socket-timeout", "25")
-          addOption("--retries", "3")
-          addOption("--fragment-retries", "3")
-          addOption("-o", templatePath)
+          val safeTitle = RustMediaCore.sanitizeFilename(titleBase, 64)
+          val uniqueStem = "${safeTitle}_${taskId.take(6)}"
 
-          if (mode == "audio") {
-            addOption("-f", formatSelector.ifBlank { "bestaudio[ext=m4a]/bestaudio/best" })
-            addOption("-x")
-            addOption("--audio-format", audioFormat)
-            addOption("--audio-quality", audioBitrate)
-            if (embedThumbnail) {
-              addOption("--embed-thumbnail")
-              addOption("--add-metadata")
+          val isFacebook = FacebookExtractor.isFacebookUrl(url)
+          val directFacebook = if (isFacebook) {
+            try {
+              FacebookExtractor.extractDirectMedia(url)
+            } catch (e: Throwable) {
+              Log.w(TAG, "Direct Facebook download extract failed, falling back to yt-dlp", e)
+              null
             }
           } else {
-            addOption(
-              "-f",
-              formatSelector.ifBlank {
-                "bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/b[height<=480][ext=mp4]/b[height<=480]/best"
-              }
-            )
-            if (sortSpec.isNotBlank()) {
-              addOption("-S", sortSpec)
-            }
-            addOption("--merge-output-format", "mp4")
-            if (embedThumbnail) {
-              addOption("--add-metadata")
-            }
-          }
-        }
-
-        var lastEmitAt = 0L
-        var lastPercent = -1f
-
-        YoutubeDL.getInstance().execute(request, taskId) { progress, etaInSeconds, line ->
-          val now = System.currentTimeMillis()
-          val parsed = RustMediaCore.parseProgress(line ?: "")
-          val parsedPercent = parsed.optDouble("percent", -1.0).toFloat()
-          val effectivePercent = when {
-            progress >= 0f -> progress.coerceIn(0f, 100f)
-            parsedPercent >= 0f -> parsedPercent.coerceIn(0f, 100f)
-            else -> lastPercent.coerceAtLeast(0f)
+            null
           }
 
-          val phase = parsed.optString("phase", "downloading")
-          val shouldEmit = (now - lastEmitAt) >= 180L ||
-            kotlin.math.abs(effectivePercent - lastPercent) >= 1.5f ||
-            phase != "downloading"
-
-          if (shouldEmit) {
-            lastEmitAt = now
-            lastPercent = effectivePercent
-            sendEvent(
-              "onDownloadProgress",
-              mapOf(
-                "taskId" to taskId,
-                "progress" to effectivePercent.toDouble(),
-                "etaSeconds" to etaInSeconds,
-                "speed" to parsed.optString("speed", ""),
-                "totalSize" to parsed.optString("totalSize", ""),
-                "phase" to phase
+          if (directFacebook != null && mode == "video") {
+            val preferSd = formatSelector.contains("360") || formatSelector.contains("480")
+            val streamUrl = if (preferSd) {
+              directFacebook.sdUrl ?: directFacebook.hdUrl
+            } else {
+              directFacebook.hdUrl ?: directFacebook.sdUrl
+            }
+            if (streamUrl != null) {
+              val targetFile = File(targetDir, "$uniqueStem.mp4")
+              val produced = FacebookExtractor.downloadDirectMp4(
+                streamUrl = streamUrl,
+                targetFile = targetFile,
+                isCancelled = { cancelFlag.get() },
+                onProgress = { percent, speed, etaSec, totalSize ->
+                  sendEvent(
+                    "onDownloadProgress",
+                    mapOf(
+                      "taskId" to taskId,
+                      "progress" to percent,
+                      "etaSeconds" to etaSec,
+                      "speed" to speed,
+                      "totalSize" to totalSize,
+                      "phase" to "downloading"
+                    )
+                  )
+                }
               )
-            )
+              return@withContext mapOf(
+                "filePath" to "file://${produced.absolutePath}",
+                "fileName" to produced.name,
+                "fileSizeBytes" to produced.length(),
+                "extension" to "mp4"
+              )
+            }
           }
+
+          ensureYtDlpInitialized()
+          ensureFfmpegInitialized()
+
+          val effectiveUrl = when {
+            directFacebook != null && mode == "audio" -> directFacebook.sdUrl ?: directFacebook.hdUrl ?: url
+            isFacebook -> FacebookExtractor.resolveCanonicalUrl(url)
+            else -> url
+          }
+          val templatePath = File(targetDir, "$uniqueStem.%(ext)s").absolutePath
+
+          val request = YoutubeDLRequest(effectiveUrl).apply {
+            addOption("--no-playlist")
+            addOption("--no-mtime")
+            addOption("--newline")
+            addOption("--restrict-filenames")
+            addOption("--socket-timeout", "25")
+            addOption("--retries", "3")
+            addOption("--fragment-retries", "3")
+            if (isFacebook && directFacebook == null) {
+              addOption("--user-agent", FacebookExtractor.CHROME_UA)
+              addOption("--add-header", "Accept-Language:en-US,en;q=0.9")
+              addOption("--add-header", "Sec-Fetch-Mode:navigate")
+            }
+            addOption("-o", templatePath)
+
+            if (mode == "audio") {
+              addOption("-f", formatSelector.ifBlank { "bestaudio[ext=m4a]/bestaudio/best" })
+              addOption("-x")
+              addOption("--audio-format", audioFormat)
+              addOption("--audio-quality", audioBitrate)
+              if (embedThumbnail && directFacebook == null) {
+                addOption("--embed-thumbnail")
+                addOption("--add-metadata")
+              }
+            } else {
+              addOption(
+                "-f",
+                formatSelector.ifBlank {
+                  "bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/b[height<=480][ext=mp4]/b[height<=480]/best"
+                }
+              )
+              if (sortSpec.isNotBlank()) {
+                addOption("-S", sortSpec)
+              }
+              addOption("--merge-output-format", "mp4")
+              if (embedThumbnail) {
+                addOption("--add-metadata")
+              }
+            }
+          }
+
+          var lastEmitAt = 0L
+          var lastPercent = -1f
+
+          YoutubeDL.getInstance().execute(request, taskId) { progress, etaInSeconds, line ->
+            val now = System.currentTimeMillis()
+            val parsed = RustMediaCore.parseProgress(line ?: "")
+            val parsedPercent = parsed.optDouble("percent", -1.0).toFloat()
+            val effectivePercent = when {
+              progress >= 0f -> progress.coerceIn(0f, 100f)
+              parsedPercent >= 0f -> parsedPercent.coerceIn(0f, 100f)
+              else -> lastPercent.coerceAtLeast(0f)
+            }
+
+            val phase = parsed.optString("phase", "downloading")
+            val shouldEmit = (now - lastEmitAt) >= 180L ||
+              kotlin.math.abs(effectivePercent - lastPercent) >= 1.5f ||
+              phase != "downloading"
+
+            if (shouldEmit) {
+              lastEmitAt = now
+              lastPercent = effectivePercent
+              sendEvent(
+                "onDownloadProgress",
+                mapOf(
+                  "taskId" to taskId,
+                  "progress" to effectivePercent.toDouble(),
+                  "etaSeconds" to etaInSeconds,
+                  "speed" to parsed.optString("speed", ""),
+                  "totalSize" to parsed.optString("totalSize", ""),
+                  "phase" to phase
+                )
+              )
+            }
+          }
+
+          val producedFile = targetDir
+            .listFiles()
+            ?.filter { file ->
+              file.isFile &&
+                file.name.startsWith(uniqueStem) &&
+                !file.name.endsWith(".part") &&
+                !file.name.endsWith(".ytdl") &&
+                !file.name.endsWith(".webp") &&
+                !file.name.endsWith(".jpg") &&
+                !file.name.endsWith(".png")
+            }
+            ?.maxByOrNull { it.lastModified() }
+            ?: throw IllegalStateException("Download finished but output media file was not found")
+
+          mapOf(
+            "filePath" to "file://${producedFile.absolutePath}",
+            "fileName" to producedFile.name,
+            "fileSizeBytes" to producedFile.length(),
+            "extension" to producedFile.extension.lowercase()
+          )
         }
-
-        val producedFile = targetDir
-          .listFiles()
-          ?.filter { file ->
-            file.isFile &&
-              file.name.startsWith(uniqueStem) &&
-              !file.name.endsWith(".part") &&
-              !file.name.endsWith(".ytdl") &&
-              !file.name.endsWith(".webp") &&
-              !file.name.endsWith(".jpg") &&
-              !file.name.endsWith(".png")
-          }
-          ?.maxByOrNull { it.lastModified() }
-          ?: throw IllegalStateException("Download finished but output media file was not found")
-
-        mapOf(
-          "filePath" to "file://${producedFile.absolutePath}",
-          "fileName" to producedFile.name,
-          "fileSizeBytes" to producedFile.length(),
-          "extension" to producedFile.extension.lowercase()
-        )
+      } finally {
+        cancelledTasks.remove(taskId)
       }
     }
 
     AsyncFunction("cancelDownload") { taskId: String ->
+      cancelledTasks[taskId]?.set(true)
       try {
         YoutubeDL.getInstance().destroyProcessById(taskId)
       } catch (e: Throwable) {
@@ -289,9 +436,9 @@ class YtDlpBridgeModule : Module() {
     }
   }
 
-  private suspend fun ensureInitialized() {
+  private suspend fun ensureYtDlpInitialized() {
     if (ytdlpReady) return
-    initMutex.withLock {
+    ytdlpMutex.withLock {
       if (ytdlpReady) return
       withContext(Dispatchers.IO) {
         try {
@@ -302,6 +449,15 @@ class YtDlpBridgeModule : Module() {
           Log.e(TAG, "YoutubeDL initialization failed", e)
           throw e
         }
+      }
+    }
+  }
+
+  private suspend fun ensureFfmpegInitialized() {
+    if (ffmpegReady) return
+    ffmpegMutex.withLock {
+      if (ffmpegReady) return
+      withContext(Dispatchers.IO) {
         try {
           FFmpeg.getInstance().init(context)
           ffmpegReady = true
@@ -311,6 +467,15 @@ class YtDlpBridgeModule : Module() {
           ffmpegReady = false
         }
       }
+    }
+  }
+
+  private fun isYouTubeUrl(url: String): Boolean {
+    return try {
+      val host = URI(url.trim()).host?.lowercase(Locale.ROOT) ?: return false
+      host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be" || host.endsWith(".youtu.be")
+    } catch (_: Throwable) {
+      false
     }
   }
 
