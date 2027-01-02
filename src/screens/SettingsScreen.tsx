@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import * as MediaLibrary from 'expo-media-library';
 import {
   Check,
   Cpu,
@@ -46,6 +47,8 @@ export const SettingsScreen: React.FC = () => {
   const setDefaultVideoPreset = useSettingsStore((s) => s.setDefaultVideoPreset);
   const defaultAudioPreset = useSettingsStore((s) => s.defaultAudioPreset);
   const setDefaultAudioPreset = useSettingsStore((s) => s.setDefaultAudioPreset);
+  const autoSaveToGallery = useSettingsStore((s) => s.autoSaveToGallery);
+  const setAutoSaveToGallery = useSettingsStore((s) => s.setAutoSaveToGallery);
   const autoDetectClipboard = useSettingsStore((s) => s.autoDetectClipboard);
   const setAutoDetectClipboard = useSettingsStore((s) => s.setAutoDetectClipboard);
   const askFormatBeforeDownload = useSettingsStore((s) => s.askFormatBeforeDownload);
@@ -338,6 +341,30 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.toggleRow}>
             <View style={styles.toggleCopy}>
               <AppText variant="body" weight="medium">
+                {t.settings.autoSaveGalleryTitle}
+              </AppText>
+              <AppText variant="meta" tone="secondary">
+                {t.settings.autoSaveGallerySub}
+              </AppText>
+            </View>
+            <Switch
+              value={autoSaveToGallery}
+              onValueChange={(next) => {
+                setAutoSaveToGallery(next);
+                if (next) {
+                  void MediaLibrary.requestPermissionsAsync(true).catch(() => undefined);
+                }
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
+
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleCopy}>
+              <AppText variant="body" weight="medium">
                 {t.settings.autoDetectTitle}
               </AppText>
               <AppText variant="meta" tone="secondary">
@@ -599,11 +626,10 @@ const styles = StyleSheet.create({
   },
   languageGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: SPACE.sm,
   },
   languageOption: {
-    width: '48.5%',
+    flex: 1,
     minHeight: 52,
     borderRadius: RADIUS.md,
     borderWidth: 1,

@@ -15,6 +15,7 @@ interface PersistedSettings {
   stripTrackers: boolean;
   autoDetectClipboard: boolean;
   askFormatBeforeDownload: boolean;
+  autoSaveToGallery: boolean;
 }
 
 interface SettingsState extends PersistedSettings {
@@ -30,6 +31,7 @@ interface SettingsState extends PersistedSettings {
   setStripTrackers: (enabled: boolean) => void;
   setAutoDetectClipboard: (enabled: boolean) => void;
   setAskFormatBeforeDownload: (enabled: boolean) => void;
+  setAutoSaveToGallery: (enabled: boolean) => void;
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -42,6 +44,7 @@ const DEFAULTS: PersistedSettings = {
   stripTrackers: true,
   autoDetectClipboard: true,
   askFormatBeforeDownload: true,
+  autoSaveToGallery: true,
 };
 
 function persist(next: PersistedSettings): void {
@@ -59,6 +62,7 @@ function snapshot(state: SettingsState): PersistedSettings {
     stripTrackers: state.stripTrackers,
     autoDetectClipboard: state.autoDetectClipboard,
     askFormatBeforeDownload: state.askFormatBeforeDownload,
+    autoSaveToGallery: state.autoSaveToGallery,
   };
 }
 
@@ -72,9 +76,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+        const language: AppLanguage = parsed.language === 'bn' ? 'bn' : 'en';
         set({
           ...DEFAULTS,
           ...parsed,
+          autoSaveToGallery:
+            typeof parsed.autoSaveToGallery === 'boolean' ? parsed.autoSaveToGallery : true,
+          language,
           ready: true,
         });
         return;
@@ -134,5 +142,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setAskFormatBeforeDownload: (askFormatBeforeDownload) => {
     set({ askFormatBeforeDownload });
     persist({ ...snapshot(get()), askFormatBeforeDownload });
+  },
+
+  setAutoSaveToGallery: (autoSaveToGallery) => {
+    set({ autoSaveToGallery });
+    persist({ ...snapshot(get()), autoSaveToGallery });
   },
 }));

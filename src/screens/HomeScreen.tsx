@@ -80,6 +80,8 @@ export const HomeScreen: React.FC = () => {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const lastHandledClipboardRef = useRef<string>('');
   const urlInputRef = useRef<string>('');
+  const fetchingRef = useRef(false);
+  const lastQuickPasteTickRef = useRef(0);
 
   const [urlInput, setUrlInput] = useState('');
   const [mode, setMode] = useState<DownloadMode>(defaultMode);
@@ -157,6 +159,7 @@ export const HomeScreen: React.FC = () => {
 
   const handleInspectOrDownload = useCallback(
     async (overrideUrl?: string) => {
+      if (fetchingRef.current) return;
       const raw = (overrideUrl ?? urlInputRef.current).trim();
       if (!raw) {
         showToast(t.toasts.pasteFirst, 'error');
@@ -195,6 +198,7 @@ export const HomeScreen: React.FC = () => {
         return;
       }
 
+      fetchingRef.current = true;
       setFetching(true);
       try {
         const info = await fetchMediaInfo(analysis.cleanedUrl);
@@ -208,11 +212,15 @@ export const HomeScreen: React.FC = () => {
       } catch (err) {
         showToast(extractFriendlyError(err, 'Could not fetch media details'), 'error');
       } finally {
+        fetchingRef.current = false;
         setFetching(false);
       }
     },
     [askFormatBeforeDownload, enqueueDownload, num, selectedPreset, showToast, stripTrackers, t]
   );
+
+  const handleInspectRef = useRef(handleInspectOrDownload);
+  handleInspectRef.current = handleInspectOrDownload;
 
   // Handle Share → VidSave Android intents
   useEffect(() => {
@@ -221,8 +229,8 @@ export const HomeScreen: React.FC = () => {
     setPendingSharedUrl(null);
     lastHandledClipboardRef.current = shared;
     setUrlInput(shared);
-    void handleInspectOrDownload(shared);
-  }, [pendingSharedUrl, setPendingSharedUrl, handleInspectOrDownload]);
+    void handleInspectRef.current(shared);
+  }, [pendingSharedUrl, setPendingSharedUrl]);
 
   const handlePaste = useCallback(
     async (autoSubmit = false) => {
@@ -256,12 +264,16 @@ export const HomeScreen: React.FC = () => {
     [handleInspectOrDownload, showToast, stripTrackers, t]
   );
 
+  const handlePasteRef = useRef(handlePaste);
+  handlePasteRef.current = handlePaste;
+
   // Detached bottom nav Quick-Paste FAB trigger
   useEffect(() => {
-    if (quickPasteTick > 0) {
-      void handlePaste(true);
+    if (quickPasteTick > 0 && quickPasteTick !== lastQuickPasteTickRef.current) {
+      lastQuickPasteTickRef.current = quickPasteTick;
+      void handlePasteRef.current(true);
     }
-  }, [quickPasteTick, handlePaste]);
+  }, [quickPasteTick]);
 
   const handleModeSwitch = (nextMode: DownloadMode) => {
     void Haptics.selectionAsync().catch(() => undefined);
@@ -321,7 +333,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <BrandMark size={32} />
-            <AppText variant="display" weight="bold">
+            <AppText variant="display" weight="bold" forceLatin>
               VidSave
             </AppText>
           </View>
