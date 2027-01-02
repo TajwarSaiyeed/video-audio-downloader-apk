@@ -80,3 +80,22 @@ export interface GalleryExportResult {
   location: string;
   fileName: string;
 }
+
+export interface QuickDownloadRecord {
+  id: string;
+  url: string;
+  title: string;
+  uploader: string;
+  platform: string;
+  thumbnail: string;
+  duration: number;
+  mode: string;
+  presetId: string;
+  qualityLabel: string;
+  extension: string;
+  filePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+  createdAt: number;
+  completedAt: number;
+}

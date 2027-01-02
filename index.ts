@@ -5,7 +5,7 @@ import App from './App';
 void NativeSplash.preventAutoHideAsync().catch(() => undefined);
 
 if (!isRunningInExpoGo()) {
-  NativeSplash.setOptions({ fade: true, duration: 220 });
+  NativeSplash.setOptions({ fade: true, duration: 120 });
 }
 
 registerRootComponent(App);

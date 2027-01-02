@@ -4,6 +4,7 @@ import YtDlpBridge, {
   type EngineUpdateResult,
   isNativeYtDlpAvailable,
   type MediaInfoResult,
+  type QuickDownloadRecord,
   type UrlAnalysis,
 } from '@modules/ytdlp-bridge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -101,17 +102,85 @@ export function calculateOfflineStorageBytes(): { totalBytes: number; fileCount:
 export function extractFriendlyError(err: unknown, fallback: string): string {
   if (!(err instanceof Error) || !err.message) return fallback;
   const raw = err.message.trim();
-  const caused =
-    raw
-      .split(/Caused by:\s*/i)
-      .pop()
-      ?.trim() || raw;
-  const cleaned = caused
-    .replace(/^[a-z0-9_.$]+Exception:\s*/i, '')
-    .replace(/^ERROR:\s*/i, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return cleaned.length > 0 ? cleaned.slice(0, 110) : fallback;
+  const lower = raw.toLowerCase();
+
+  if (
+    lower.includes('sign in') ||
+    lower.includes('not a bot') ||
+    lower.includes('cookies') ||
+    lower.includes('login') ||
+    lower.includes('private') ||
+    lower.includes('authentication') ||
+    lower.includes('account')
+  ) {
+    return 'This video is private or requires signing in on its app.';
+  }
+
+  if (
+    lower.includes('geo') ||
+    lower.includes('not available in your country') ||
+    lower.includes('unavailable') ||
+    lower.includes('removed') ||
+    lower.includes('deleted') ||
+    lower.includes('does not exist') ||
+    lower.includes('404')
+  ) {
+    return 'This video is unavailable or restricted in your region.';
+  }
+
+  if (
+    lower.includes('timed out') ||
+    lower.includes('timeout') ||
+    lower.includes('unable to resolve host') ||
+    lower.includes('network') ||
+    lower.includes('connection') ||
+    lower.includes('eof') ||
+    lower.includes('reset by peer') ||
+    lower.includes('ssl')
+  ) {
+    return 'Connection timed out. Check your internet and try again.';
+  }
+
+  if (
+    lower.includes('unsupported url') ||
+    lower.includes('no video formats') ||
+    lower.includes('did not return media metadata') ||
+    lower.includes('no suitable')
+  ) {
+    return 'Could not find a downloadable video on this link.';
+  }
+
+  if (
+    lower.includes('403') ||
+    lower.includes('forbidden') ||
+    lower.includes('429') ||
+    lower.includes('too many requests')
+  ) {
+    return 'This site temporarily blocked the request. Wait a moment and retry.';
+  }
+
+  if (lower.includes('no space') || lower.includes('enospc')) {
+    return 'Not enough storage space on your device.';
+  }
+
+  const isCleanAppMessage =
+    raw.length <= 140 &&
+    !lower.includes('--') &&
+    !lower.includes('warning:') &&
+    !lower.includes('error:') &&
+    !lower.includes('exception:') &&
+    !lower.includes('httperror') &&
+    !lower.includes('traceback') &&
+    !lower.includes('caused by:') &&
+    !lower.includes('[youtube]') &&
+    !lower.includes('[facebook]') &&
+    !lower.includes('stderr');
+
+  if (isCleanAppMessage && raw.length > 0) {
+    return raw;
+  }
+
+  return fallback;
 }
 
 export async function initializeNativeEngine(): Promise<EngineStatus> {
@@ -202,6 +271,15 @@ export async function executeMediaDownload(params: {
 export async function cancelNativeDownload(taskId: string): Promise<boolean> {
   if (!isNativeYtDlpAvailable || !YtDlpBridge) return false;
   return YtDlpBridge.cancelDownload(taskId);
+}
+
+export async function consumeNativeQuickDownloads(): Promise<QuickDownloadRecord[]> {
+  if (!isNativeYtDlpAvailable || !YtDlpBridge) return [];
+  try {
+    return await YtDlpBridge.consumeQuickDownloads();
+  } catch {
+    return [];
+  }
 }
 
 export async function requestStoragePermissionOnce(): Promise<boolean> {

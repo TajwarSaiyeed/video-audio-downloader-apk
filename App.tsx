@@ -14,6 +14,7 @@ import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  AppState,
   BackHandler,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -189,8 +190,22 @@ export default function App() {
 
   useEffect(() => {
     void useSettingsStore.getState().load();
-    void useDownloadsStore.getState().load();
+    void useDownloadsStore
+      .getState()
+      .load()
+      .then(() => useDownloadsStore.getState().syncQuickDownloads());
     void useDownloadsStore.getState().initEngine();
+
+    const engineRefreshTimer = setTimeout(() => {
+      void useDownloadsStore.getState().refreshEngineStatus();
+    }, 8000);
+
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void useDownloadsStore.getState().syncQuickDownloads();
+        void useDownloadsStore.getState().refreshEngineStatus();
+      }
+    });
 
     const progressSub = addDownloadProgressListener((event) => {
       useDownloadsStore.getState().handleProgressEvent(event);
@@ -213,6 +228,8 @@ export default function App() {
     }
 
     return () => {
+      clearTimeout(engineRefreshTimer);
+      appStateSub.remove();
       progressSub?.remove();
       shareSub?.remove();
     };
