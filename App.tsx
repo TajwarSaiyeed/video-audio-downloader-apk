@@ -33,6 +33,7 @@ import { ToastBanner } from '@/components/ToastBanner';
 import { DownloadsScreen } from '@/screens/DownloadsScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
+import { requestStoragePermissionOnce } from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { usePlayerStore } from '@/store/use-player-store';
@@ -175,6 +176,7 @@ const AppShell: React.FC = () => {
 
 export default function App() {
   const settingsReady = useSettingsStore((s) => s.ready);
+  const storagePermCheckedRef = useRef(false);
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -218,6 +220,12 @@ export default function App() {
   useEffect(() => {
     if (fontsLoaded && settingsReady) {
       void NativeSplash.hideAsync().catch(() => undefined);
+      if (Platform.OS === 'android' && !storagePermCheckedRef.current) {
+        storagePermCheckedRef.current = true;
+        if (useSettingsStore.getState().autoSaveToGallery) {
+          void requestStoragePermissionOnce().catch(() => undefined);
+        }
+      }
     }
   }, [fontsLoaded, settingsReady]);
 
