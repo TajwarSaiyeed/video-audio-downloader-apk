@@ -34,11 +34,15 @@ import { ToastBanner } from '@/components/ToastBanner';
 import { DownloadsScreen } from '@/screens/DownloadsScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
-import { requestStoragePermissionOnce } from '@/services/ytdlp-service';
+import {
+  requestNotificationPermissionOnce,
+  requestStoragePermissionOnce,
+} from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { usePlayerStore } from '@/store/use-player-store';
 import { useSettingsStore } from '@/store/use-settings-store';
+import { useUpdateStore } from '@/store/use-update-store';
 import { useTheme } from '@/theme/use-theme';
 
 const AppShell: React.FC = () => {
@@ -240,9 +244,14 @@ export default function App() {
       if (Platform.OS === 'android' && !storagePermCheckedRef.current) {
         storagePermCheckedRef.current = true;
         if (useSettingsStore.getState().autoSaveToGallery) {
-          void requestStoragePermissionOnce().catch(() => undefined);
+          void requestStoragePermissionOnce()
+            .then(() => requestNotificationPermissionOnce())
+            .catch(() => undefined);
+        } else {
+          void requestNotificationPermissionOnce().catch(() => undefined);
         }
       }
+      void useUpdateStore.getState().checkForUpdate(false);
     }
   }, [fontsLoaded, settingsReady, showSplash]);
 

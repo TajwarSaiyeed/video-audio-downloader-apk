@@ -17,10 +17,11 @@ import { analyzeUrlClient } from '@/utils/formatters';
 import {
   ensureLegacyWritePermission,
   hasStoragePermission,
+  requestNotificationPermissionOnce,
   requestStoragePermission,
 } from './storage-permission';
 
-export { requestStoragePermission };
+export { requestNotificationPermissionOnce, requestStoragePermission };
 
 const OFFLINE_DIR_NAME = 'vidsave-offline';
 const STORAGE_PERM_ASKED_KEY = '@vidsave_storage_perm_asked';
@@ -279,6 +280,18 @@ export async function consumeNativeQuickDownloads(): Promise<QuickDownloadRecord
     return await YtDlpBridge.consumeQuickDownloads();
   } catch {
     return [];
+  }
+}
+
+export async function notifyNativeAppUpdate(
+  versionLabel: string,
+  downloadUrl: string
+): Promise<void> {
+  if (!isNativeYtDlpAvailable || !YtDlpBridge) return;
+  try {
+    await YtDlpBridge.notifyAppUpdate(versionLabel, downloadUrl);
+  } catch {
+    // Ignore notification errors on unsupported builds
   }
 }
 

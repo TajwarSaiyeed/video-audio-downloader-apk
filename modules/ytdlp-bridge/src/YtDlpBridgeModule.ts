@@ -40,6 +40,7 @@ declare class NativeYtDlpBridge extends NativeModule<YtDlpBridgeEvents> {
   cancelDownload(taskId: string): Promise<boolean>;
   saveToGallery(filePath: string, mode: 'video' | 'audio'): Promise<GalleryExportResult>;
   consumeQuickDownloads(): Promise<QuickDownloadRecord[]>;
+  notifyAppUpdate(versionLabel: string, downloadUrl: string): Promise<void>;
 }
 
 const nativeModule = requireOptionalNativeModule<NativeYtDlpBridge>('YtDlpBridge');

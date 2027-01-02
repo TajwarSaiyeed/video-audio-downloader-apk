@@ -20,6 +20,7 @@ import {
   ActivityIndicator,
   AppState,
   Keyboard,
+  Linking,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
@@ -42,10 +43,16 @@ import { extractFriendlyError, fetchMediaInfo, normalizeMediaUrl } from '@/servi
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { useSettingsStore } from '@/store/use-settings-store';
+import { useUpdateStore } from '@/store/use-update-store';
 import { FONTS, RADIUS, SPACE, softShadow, TYPE } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { DownloadMode, DownloadPresetId, MediaPreviewSession } from '@/types/media';
-import { buildFormatOptionsFromInfo, getPresetById, platformLabel } from '@/utils/formatters';
+import {
+  buildFormatOptionsFromInfo,
+  formatBytes,
+  getPresetById,
+  platformLabel,
+} from '@/utils/formatters';
 
 interface ClipboardDetection {
   url: string;
@@ -68,6 +75,8 @@ export const HomeScreen: React.FC = () => {
 
   const records = useDownloadsStore((s) => s.records);
   const enqueueDownload = useDownloadsStore((s) => s.enqueueDownload);
+  const availableUpdate = useUpdateStore((s) => s.availableUpdate);
+  const dismissUpdate = useUpdateStore((s) => s.dismissUpdate);
 
   const setTab = useNavigationStore((s) => s.setTab);
   const homeScrollTick = useNavigationStore((s) => s.scrollTopTick.home);
@@ -625,6 +634,55 @@ export const HomeScreen: React.FC = () => {
           </Pressable>
         )}
 
+        {/* Dismissible App Update Available Banner */}
+        {availableUpdate && (
+          <View
+            style={[
+              styles.updateCard,
+              {
+                backgroundColor: colors.accentSoft,
+                borderColor: colors.accentBorder,
+              },
+            ]}
+          >
+            <View style={[styles.updateIconWell, { backgroundColor: colors.accent }]}>
+              <ArrowDownToLine size={16} color="#FFFFFF" strokeWidth={2.1} />
+            </View>
+            <View style={styles.flexOne}>
+              <AppText variant="meta" weight="semiBold" numberOfLines={1}>
+                {t.update.bannerTitle}
+              </AppText>
+              <AppText variant="meta" tone="secondary" tabular numberOfLines={1}>
+                {availableUpdate.tagName}
+                {availableUpdate.sizeBytes > 0
+                  ? ` · ${num(formatBytes(availableUpdate.sizeBytes))}`
+                  : ''}
+              </AppText>
+            </View>
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync().catch(() => undefined);
+                void Linking.openURL(availableUpdate.downloadUrl);
+              }}
+              style={({ pressed }) => [
+                styles.updateCta,
+                { backgroundColor: pressed ? colors.accentPressed : colors.ctaBg },
+              ]}
+            >
+              <AppText variant="meta" weight="semiBold" tone="inverse">
+                {t.update.downloadCta}
+              </AppText>
+            </Pressable>
+            <Pressable
+              onPress={dismissUpdate}
+              hitSlop={8}
+              accessibilityLabel="Dismiss update notice"
+            >
+              <X size={15} color={colors.inkSecondary} strokeWidth={2} />
+            </Pressable>
+          </View>
+        )}
+
         {/* Open Hairline Recent Downloads List */}
         <View style={styles.sectionHeader}>
           <AppText variant="title" weight="bold">
@@ -842,6 +900,28 @@ const styles = StyleSheet.create({
   stripBadgeText: {
     fontSize: 10,
     lineHeight: 13,
+  },
+  updateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: SPACE.sm + 4,
+    paddingVertical: SPACE.sm + 2,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    gap: SPACE.sm + 2,
+    marginBottom: SPACE.lg,
+  },
+  updateIconWell: {
+    width: 30,
+    height: 30,
+    borderRadius: RADIUS.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  updateCta: {
+    paddingHorizontal: SPACE.sm + 4,
+    paddingVertical: 6,
+    borderRadius: RADIUS.sm,
   },
   sectionHeader: {
     flexDirection: 'row',

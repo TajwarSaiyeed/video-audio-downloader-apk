@@ -8,6 +8,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -79,6 +80,8 @@ class YtDlpBridgeModule : Module() {
       val taskId = (options["taskId"] as? String).orEmpty().ifBlank {
         System.currentTimeMillis().toString()
       }
+      val notifId = 5000 + (taskId.hashCode() and 0x0FFF)
+      val titleBase = (options["titleBase"] as? String).orEmpty().ifBlank { "vidsave_media" }
       val cancelFlag = AtomicBoolean(false)
       cancelledTasks[taskId] = cancelFlag
 
@@ -89,7 +92,7 @@ class YtDlpBridgeModule : Module() {
           taskId = taskId,
           url = url,
           outputDirPath = outputDirPath,
-          titleBase = (options["titleBase"] as? String).orEmpty().ifBlank { "vidsave_media" },
+          titleBase = titleBase,
           mode = (options["mode"] as? String).orEmpty().ifBlank { "video" },
           formatSelector = (options["formatSelector"] as? String).orEmpty(),
           sortSpec = (options["sortSpec"] as? String).orEmpty(),
@@ -97,6 +100,18 @@ class YtDlpBridgeModule : Module() {
           audioBitrate = (options["audioBitrate"] as? String).orEmpty().ifBlank { "128K" },
           embedThumbnail = (options["embedThumbnail"] as? Boolean) ?: true
         )
+
+        DownloadNotificationHelper.showDownloadProgress(
+          context = context,
+          notifId = notifId,
+          title = titleBase,
+          statusText = "Preparing download...",
+          percent = 0,
+          indeterminate = true
+        )
+
+        var lastNotifAt = 0L
+        var lastNotifPhase = ""
 
         val completed = MediaEngineHelper.executeDownload(
           context = context,
@@ -114,7 +129,50 @@ class YtDlpBridgeModule : Module() {
                 "phase" to phase
               )
             )
+
+            val now = System.currentTimeMillis()
+            val shouldNotify = (now - lastNotifAt) >= 500L || phase != lastNotifPhase || percent >= 99.0
+            if (shouldNotify) {
+              lastNotifAt = now
+              lastNotifPhase = phase
+              val rounded = percent.toInt().coerceIn(0, 100)
+              val statusText = when (phase) {
+                "merging" -> "Merging video & audio..."
+                "converting" -> "Converting audio..."
+                "finalizing" -> "Finalizing file..."
+                else -> buildString {
+                  append("$rounded%")
+                  if (speed.isNotBlank()) append(" · $speed")
+                  if (totalSize.isNotBlank()) append(" · $totalSize")
+                  if (etaSec > 0L) {
+                    val etaLabel = if (etaSec < 60L) {
+                      "${etaSec}s left"
+                    } else {
+                      "${etaSec / 60L}m ${(etaSec % 60L).toString().padStart(2, '0')}s left"
+                    }
+                    append(" · $etaLabel")
+                  }
+                }
+              }
+              DownloadNotificationHelper.showDownloadProgress(
+                context = context,
+                notifId = notifId,
+                title = titleBase,
+                statusText = statusText,
+                percent = rounded,
+                indeterminate = phase == "merging" || phase == "converting" || phase == "finalizing" || rounded == 0
+              )
+            }
           }
+        )
+
+        DownloadNotificationHelper.cancel(context, notifId)
+        DownloadNotificationHelper.showDownloadComplete(
+          context = context,
+          notifId = notifId + 10000,
+          title = titleBase,
+          subtitle = "Saved offline · ${completed.extension.uppercase()}",
+          isError = false
         )
 
         mapOf(
@@ -123,9 +181,33 @@ class YtDlpBridgeModule : Module() {
           "fileSizeBytes" to completed.fileSizeBytes,
           "extension" to completed.extension
         )
+      } catch (e: CancellationException) {
+        DownloadNotificationHelper.cancel(context, notifId)
+        throw e
+      } catch (e: Throwable) {
+        DownloadNotificationHelper.cancel(context, notifId)
+        if (!cancelFlag.get()) {
+          val friendly = MediaEngineHelper.toUserFriendlyError(
+            e,
+            "Download failed. Open VidSave to retry."
+          )
+          DownloadNotificationHelper.showDownloadComplete(
+            context = context,
+            notifId = notifId + 10000,
+            title = titleBase,
+            subtitle = friendly,
+            isError = true
+          )
+        }
+        throw e
       } finally {
+        DownloadNotificationHelper.cancel(context, notifId)
         cancelledTasks.remove(taskId)
       }
+    }
+
+    AsyncFunction("notifyAppUpdate") { versionLabel: String, downloadUrl: String ->
+      DownloadNotificationHelper.showUpdateAvailable(context, versionLabel, downloadUrl)
     }
 
     AsyncFunction("cancelDownload") { taskId: String ->
