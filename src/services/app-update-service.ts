@@ -2,9 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const CURRENT_RELEASE_TAG = process.env.EXPO_PUBLIC_RELEASE_TAG || 'dev';
 
+const RELEASE_LATEST_WEB_URL =
+  'https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest';
+const RELEASE_LATEST_APK_URL =
+  'https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/latest/download/vidsave.apk';
 const RELEASE_API_URL =
   'https://api.github.com/repos/TajwarSaiyeed/video-audio-downloader-apk/releases/latest';
 const CHECK_THROTTLE_MS = 6 * 60 * 60 * 1000;
+const RELEASE_TAG_PATH_RE = /\/releases\/tag\/([^/?#]+)/i;
 
 const UPDATE_CHECKED_AT_KEY = '@vidsave_update_checked_at';
 const UPDATE_CACHED_KEY = '@vidsave_update_cached';
@@ -83,18 +88,52 @@ export async function checkLatestGitHubRelease(force = false): Promise<{
     }
   }
 
-  const response = await fetch(RELEASE_API_URL, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub release check failed (${response.status})`);
+  let latestTag = '';
+  let releaseName = '';
+  let releaseUrl = RELEASE_LATEST_WEB_URL;
+  let downloadUrl = RELEASE_LATEST_APK_URL;
+  let sizeBytes = 0;
+  let publishedAt = '';
+
+  // Primary check via public GitHub web redirect (immune to shared-IP api.github.com 60/hr rate limits)
+  try {
+    const webRes = await fetch(RELEASE_LATEST_WEB_URL, {
+      method: 'HEAD',
+      redirect: 'follow',
+      headers: { 'User-Agent': 'VidSave-Android' },
+    });
+    const finalUrl = webRes.url || '';
+    const tagMatch = RELEASE_TAG_PATH_RE.exec(finalUrl);
+    if (tagMatch?.[1]) {
+      latestTag = decodeURIComponent(tagMatch[1]).trim();
+      releaseName = latestTag;
+      releaseUrl = finalUrl;
+      downloadUrl = `https://github.com/TajwarSaiyeed/video-audio-downloader-apk/releases/download/${encodeURIComponent(latestTag)}/vidsave.apk`;
+    }
+  } catch {
+    // Fall through to GitHub REST API fallback below
   }
 
-  const data = (await response.json()) as GitHubReleaseResponse;
-  const latestTag = (data.tag_name || '').trim();
-  const releaseUrl = (data.html_url || '').trim();
-  const apkAsset = data.assets?.find((asset) => asset.name?.toLowerCase() === 'vidsave.apk');
-  const downloadUrl = (apkAsset?.browser_download_url || releaseUrl).trim();
+  if (!latestTag) {
+    const response = await fetch(RELEASE_API_URL, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'VidSave-Android',
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub release check failed (${response.status})`);
+    }
+
+    const data = (await response.json()) as GitHubReleaseResponse;
+    latestTag = (data.tag_name || '').trim();
+    releaseName = (data.name || latestTag).trim();
+    releaseUrl = (data.html_url || RELEASE_LATEST_WEB_URL).trim();
+    const apkAsset = data.assets?.find((asset) => asset.name?.toLowerCase() === 'vidsave.apk');
+    downloadUrl = (apkAsset?.browser_download_url || RELEASE_LATEST_APK_URL).trim();
+    sizeBytes = typeof apkAsset?.size === 'number' ? apkAsset.size : 0;
+    publishedAt = (data.published_at || '').trim();
+  }
 
   await AsyncStorage.setItem(UPDATE_CHECKED_AT_KEY, String(Date.now()));
 
@@ -105,11 +144,11 @@ export async function checkLatestGitHubRelease(force = false): Promise<{
 
   const info: AppUpdateInfo = {
     tagName: latestTag,
-    name: (data.name || latestTag).trim(),
+    name: releaseName || latestTag,
     downloadUrl,
     releaseUrl: releaseUrl || downloadUrl,
-    sizeBytes: typeof apkAsset?.size === 'number' ? apkAsset.size : 0,
-    publishedAt: (data.published_at || '').trim(),
+    sizeBytes,
+    publishedAt,
   };
 
   await AsyncStorage.setItem(UPDATE_CACHED_KEY, JSON.stringify(info));
