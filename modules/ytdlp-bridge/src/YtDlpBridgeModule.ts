@@ -6,6 +6,7 @@ import type {
   EngineUpdateResult,
   GalleryExportResult,
   MediaInfoResult,
+  QuickDownloadRecord,
   SharedUrlEvent,
   UrlAnalysis,
 } from './YtDlpBridge.types';
@@ -38,6 +39,7 @@ declare class NativeYtDlpBridge extends NativeModule<YtDlpBridgeEvents> {
   startDownload(options: StartDownloadOptions): Promise<CompletedDownloadResult>;
   cancelDownload(taskId: string): Promise<boolean>;
   saveToGallery(filePath: string, mode: 'video' | 'audio'): Promise<GalleryExportResult>;
+  consumeQuickDownloads(): Promise<QuickDownloadRecord[]>;
 }
 
 const nativeModule = requireOptionalNativeModule<NativeYtDlpBridge>('YtDlpBridge');

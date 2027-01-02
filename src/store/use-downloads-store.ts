@@ -6,10 +6,12 @@ import {
   calculateOfflineStorageBytes,
   cancelNativeDownload,
   cleanupPartialTempFiles,
+  consumeNativeQuickDownloads,
   deleteLocalFile,
   executeMediaDownload,
   exportFileToGallery,
   extractFriendlyError,
+  getNativeEngineStatus,
   initializeNativeEngine,
   updateNativeEngine,
   verifyLocalFileExists,
@@ -41,6 +43,7 @@ interface DownloadsState {
   storageFileCount: number;
   load: () => Promise<void>;
   initEngine: () => Promise<EngineStatus>;
+  refreshEngineStatus: () => Promise<void>;
   updateEngine: (channel?: 'stable' | 'nightly') => Promise<string>;
   enqueueDownload: (input: EnqueueInput) => string;
   handleProgressEvent: (event: DownloadProgressEvent) => void;
@@ -49,6 +52,7 @@ interface DownloadsState {
   deleteRecord: (id: string) => Promise<void>;
   clearFailedAndCancelled: () => void;
   refreshStorageStats: () => void;
+  syncQuickDownloads: () => Promise<void>;
 }
 
 const cancelledIds = new Set<string>();
@@ -247,6 +251,15 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
     }
   },
 
+  refreshEngineStatus: async () => {
+    try {
+      const status = await getNativeEngineStatus();
+      set({ engineStatus: status });
+    } catch {
+      // Ignore transient status read errors
+    }
+  },
+
   updateEngine: async (channel = 'stable') => {
     set({ engineUpdating: true });
     try {
@@ -404,5 +417,68 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => ({
       storageBytes: stats.totalBytes,
       storageFileCount: stats.fileCount,
     });
+  },
+
+  syncQuickDownloads: async () => {
+    const pending = await consumeNativeQuickDownloads();
+    if (pending.length === 0) return;
+
+    let addedAny = false;
+    set((state) => {
+      const existingIds = new Set(state.records.map((r) => r.id));
+      const newRecords: DownloadRecord[] = [];
+      for (const item of pending) {
+        if (!item.id || existingIds.has(item.id)) continue;
+        if (!verifyLocalFileExists(item.filePath)) continue;
+        existingIds.add(item.id);
+        const mode: 'video' | 'audio' = item.mode === 'audio' ? 'audio' : 'video';
+        const presetId = (
+          item.presetId === 'video_360' ||
+          item.presetId === 'video_480' ||
+          item.presetId === 'video_720' ||
+          item.presetId === 'video_1080' ||
+          item.presetId === 'audio_mp3_128' ||
+          item.presetId === 'audio_m4a_128' ||
+          item.presetId === 'audio_mp3_320'
+            ? item.presetId
+            : mode === 'audio'
+              ? 'audio_mp3_128'
+              : 'video_480'
+        ) as DownloadPresetId;
+        newRecords.push({
+          id: item.id,
+          url: item.url,
+          title: item.title || 'Untitled Media',
+          uploader: item.uploader || 'Unknown source',
+          platform: (item.platform || 'other') as MediaPlatform,
+          thumbnail: item.thumbnail || '',
+          duration: item.duration || 0,
+          mode,
+          presetId,
+          qualityLabel: item.qualityLabel || (mode === 'audio' ? 'MP3 128k' : '480p'),
+          extension: item.extension || (mode === 'audio' ? 'mp3' : 'mp4'),
+          status: 'completed',
+          progress: 100,
+          speed: '',
+          etaSeconds: 0,
+          totalSizeText: '',
+          filePath: item.filePath,
+          fileName: item.fileName || null,
+          fileSizeBytes: item.fileSizeBytes || 0,
+          errorMessage: null,
+          createdAt: item.createdAt || Date.now(),
+          completedAt: item.completedAt || Date.now(),
+        });
+      }
+      if (newRecords.length === 0) return state;
+      addedAny = true;
+      const merged = [...newRecords, ...state.records];
+      persistRecords(merged);
+      return { records: merged };
+    });
+
+    if (addedAny) {
+      get().refreshStorageStats();
+    }
   },
 }));

@@ -53,10 +53,10 @@
           "image": "./assets/logo-transparent.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#EEF6F0",
           "dark": {
             "image": "./assets/logo-transparent.png",
-            "backgroundColor": "#0B0E0D"
+            "backgroundColor": "#0B120F"
           }
         }
       ],

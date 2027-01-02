@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+  <application>
+    <activity
+      android:name="expo.modules.ytdlpbridge.QuickShareActivity"
+      android:label="VidSave"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:launchMode="singleTask"
+      android:taskAffinity="com.vidsave.offline.quickshare"
+      android:theme="@style/Theme.VidSave.QuickShare"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
+
+    <service
+      android:name="expo.modules.ytdlpbridge.QuickDownloadService"
+      android:exported="false"
+      android:foregroundServiceType="dataSync" />
+  </application>
+</manifest>
