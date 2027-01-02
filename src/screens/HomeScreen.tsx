@@ -333,7 +333,7 @@ export const HomeScreen: React.FC = () => {
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <BrandMark size={32} />
-            <AppText variant="display" weight="bold">
+            <AppText variant="display" weight="bold" forceLatin>
               VidSave
             </AppText>
           </View>

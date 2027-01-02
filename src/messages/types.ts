@@ -1,4 +1,4 @@
-export type AppLanguage = 'en' | 'bn' | 'hi' | 'ar';
+export type AppLanguage = 'en' | 'bn';
 
 export interface LanguageOption {
   code: AppLanguage;
@@ -9,8 +9,6 @@ export interface LanguageOption {
 export const LANGUAGE_OPTIONS: ReadonlyArray<LanguageOption> = [
   { code: 'en', nativeLabel: 'English', englishLabel: 'English' },
   { code: 'bn', nativeLabel: 'বাংলা', englishLabel: 'Bengali' },
-  { code: 'hi', nativeLabel: 'हिन्दी', englishLabel: 'Hindi' },
-  { code: 'ar', nativeLabel: 'العربية', englishLabel: 'Arabic' },
 ];
 
 export interface Messages {

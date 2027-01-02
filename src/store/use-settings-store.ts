@@ -72,9 +72,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+        const language: AppLanguage = parsed.language === 'bn' ? 'bn' : 'en';
         set({
           ...DEFAULTS,
           ...parsed,
+          language,
           ready: true,
         });
         return;
