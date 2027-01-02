@@ -1,9 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSettingsStore } from '@/store/use-settings-store';
-import { ar } from './ar';
 import { bn } from './bn';
 import { en } from './en';
-import { hi } from './hi';
 import { type AppLanguage, LANGUAGE_OPTIONS, type Messages } from './types';
 
 export { type AppLanguage, LANGUAGE_OPTIONS, type Messages };
@@ -11,8 +9,6 @@ export { type AppLanguage, LANGUAGE_OPTIONS, type Messages };
 const DICTIONARIES: Record<AppLanguage, Messages> = {
   en,
   bn,
-  hi,
-  ar,
 };
 
 const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];

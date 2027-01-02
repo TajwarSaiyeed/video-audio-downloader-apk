@@ -599,11 +599,10 @@ const styles = StyleSheet.create({
   },
   languageGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: SPACE.sm,
   },
   languageOption: {
-    width: '48.5%',
+    flex: 1,
     minHeight: 52,
     borderRadius: RADIUS.md,
     borderWidth: 1,

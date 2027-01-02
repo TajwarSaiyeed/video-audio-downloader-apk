@@ -14,6 +14,19 @@ interface AppTextProps extends TextProps {
   weight?: TextWeight;
   tone?: TextTone;
   tabular?: boolean;
+  forceLatin?: boolean;
+}
+
+const BENGALI_CHAR_RE = /[\u0980-\u09FF]/;
+
+function containsBengali(node: React.ReactNode): boolean {
+  if (typeof node === 'string' || typeof node === 'number') {
+    return BENGALI_CHAR_RE.test(String(node));
+  }
+  if (Array.isArray(node)) {
+    return node.some(containsBengali);
+  }
+  return false;
 }
 
 const VARIANT_METRICS: Record<
@@ -38,13 +51,14 @@ export const AppText: React.FC<AppTextProps> = ({
   weight = 'regular',
   tone = 'primary',
   tabular = false,
+  forceLatin = false,
   style,
   children,
   ...rest
 }) => {
   const { colors } = useTheme();
   const language = useSettingsStore((s) => s.language);
-  const isBangla = language === 'bn';
+  const useBanglaFont = language === 'bn' && !forceLatin && containsBengali(children);
 
   const colorMap: Record<TextTone, string> = {
     primary: colors.ink,
@@ -57,7 +71,7 @@ export const AppText: React.FC<AppTextProps> = ({
   };
 
   const metrics = VARIANT_METRICS[variant];
-  const fontFamily = isBangla
+  const fontFamily = useBanglaFont
     ? weight === 'bold' || weight === 'semiBold'
       ? 'Bornomala-Bold'
       : 'Bornomala-Regular'
@@ -65,7 +79,7 @@ export const AppText: React.FC<AppTextProps> = ({
 
   const base: TextStyle = {
     ...metrics,
-    lineHeight: isBangla ? metrics.lineHeight + 3 : metrics.lineHeight,
+    lineHeight: useBanglaFont ? metrics.lineHeight + 3 : metrics.lineHeight,
     fontFamily,
     color: colorMap[tone],
     ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
