@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react';
 import { useSettingsStore } from '@/store/use-settings-store';
 import { ar } from './ar';
 import { bn } from './bn';
@@ -36,9 +37,6 @@ export function localizeDigits(value: string | number, language: AppLanguage): s
 export function useI18n() {
   const language = useSettingsStore((s) => s.language);
   const t = DICTIONARIES[language] ?? en;
-  return {
-    language,
-    t,
-    num: (value: string | number) => localizeDigits(value, language),
-  };
+  const num = useCallback((value: string | number) => localizeDigits(value, language), [language]);
+  return useMemo(() => ({ language, t, num }), [language, t, num]);
 }
