@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import {
+  ArrowDownToLine,
   Check,
   Cpu,
   Globe,
@@ -13,11 +14,20 @@ import {
 } from 'lucide-react-native';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { BOTTOM_BAR_CLEARANCE } from '@/components/BottomNav';
 import { interpolate, LANGUAGE_OPTIONS, useI18n } from '@/messages';
+import { CURRENT_RELEASE_TAG } from '@/services/app-update-service';
 import {
   cleanupPartialTempFiles,
   extractFriendlyError,
@@ -26,10 +36,12 @@ import {
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { useSettingsStore } from '@/store/use-settings-store';
+import { useUpdateStore } from '@/store/use-update-store';
 import { RADIUS, SPACE, softShadow } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { ThemePreference } from '@/types/media';
 import { formatBytes, getPresetsByMode } from '@/utils/formatters';
+import appConfig from '../../app.json';
 
 const THEME_OPTIONS: ReadonlyArray<{ id: ThemePreference; label: string }> = [
   { id: 'light', label: 'Light' },
@@ -69,6 +81,10 @@ export const SettingsScreen: React.FC = () => {
   const refreshStorageStats = useDownloadsStore((s) => s.refreshStorageStats);
   const clearFailedAndCancelled = useDownloadsStore((s) => s.clearFailedAndCancelled);
 
+  const availableUpdate = useUpdateStore((s) => s.availableUpdate);
+  const checkingUpdate = useUpdateStore((s) => s.checking);
+  const checkForUpdate = useUpdateStore((s) => s.checkForUpdate);
+
   const settingsScrollTick = useNavigationStore((s) => s.scrollTopTick.settings);
   const showToast = useNavigationStore((s) => s.showToast);
 
@@ -103,6 +119,29 @@ export const SettingsScreen: React.FC = () => {
       removed > 0 ? 'success' : 'neutral'
     );
   };
+
+  const handleCheckUpdate = async () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    if (availableUpdate) {
+      await Linking.openURL(availableUpdate.downloadUrl);
+      return;
+    }
+    const status = await checkForUpdate(true);
+    if (status === 'available') {
+      const latest = useUpdateStore.getState().availableUpdate;
+      showToast(interpolate(t.update.updateFound, { version: latest?.tagName ?? '' }), 'success');
+    } else if (status === 'up_to_date') {
+      showToast(t.update.upToDate, 'success');
+    } else {
+      showToast(t.update.checkFailed, 'error');
+    }
+  };
+
+  const versionLabel = `v${appConfig.expo.version}`;
+  const shortTagLabel =
+    CURRENT_RELEASE_TAG === 'dev'
+      ? 'dev'
+      : CURRENT_RELEASE_TAG.split('-').slice(1).join('-') || CURRENT_RELEASE_TAG;
 
   const themeLabels: Record<ThemePreference, string> = {
     light: t.settings.light,
@@ -571,6 +610,77 @@ export const SettingsScreen: React.FC = () => {
               </AppText>
             </Pressable>
           </View>
+        </View>
+
+        {/* App Updates */}
+        <AppText variant="meta" weight="semiBold" tone="muted" style={styles.sectionLabel}>
+          {t.update.sectionTitle}
+        </AppText>
+        <View
+          style={[
+            styles.card,
+            softShadow(isDark, 'sm'),
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.infoRow}>
+            <View style={styles.infoLeft}>
+              <ArrowDownToLine size={17} color={colors.accent} strokeWidth={1.9} />
+              <AppText variant="body" weight="medium">
+                {t.update.currentVersion}
+              </AppText>
+            </View>
+            <View
+              style={[
+                styles.statusBadge,
+                { backgroundColor: availableUpdate ? colors.accentSoft : colors.surfaceMuted },
+              ]}
+            >
+              <AppText
+                variant="meta"
+                weight="semiBold"
+                tone={availableUpdate ? 'accent' : 'secondary'}
+                tabular
+              >
+                {num(versionLabel)} · {shortTagLabel}
+              </AppText>
+            </View>
+          </View>
+
+          <Pressable
+            onPress={() => void handleCheckUpdate()}
+            disabled={checkingUpdate}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                backgroundColor: availableUpdate
+                  ? pressed
+                    ? colors.accentPressed
+                    : colors.ctaBg
+                  : pressed
+                    ? colors.accentSoft
+                    : colors.surfaceMuted,
+                borderColor: availableUpdate ? colors.ctaBg : colors.accentBorder,
+              },
+            ]}
+          >
+            {checkingUpdate ? (
+              <ActivityIndicator size="small" color={availableUpdate ? '#FFFFFF' : colors.accent} />
+            ) : (
+              <ArrowDownToLine
+                size={16}
+                color={availableUpdate ? '#FFFFFF' : colors.accent}
+                strokeWidth={2}
+              />
+            )}
+            <AppText variant="body" weight="semiBold" tone={availableUpdate ? 'inverse' : 'accent'}>
+              {checkingUpdate
+                ? t.update.checking
+                : availableUpdate
+                  ? `${t.update.downloadCta} (${availableUpdate.tagName})`
+                  : t.update.checkUpdates}
+            </AppText>
+          </Pressable>
         </View>
 
         {/* Privacy & Free License Notice */}

@@ -969,7 +969,7 @@ object MediaEngineHelper {
       addOption("-o", templatePath)
 
       if (mode == "audio") {
-        addOption("-f", formatSelector.ifBlank { "bestaudio[ext=m4a]/bestaudio/best" })
+        addOption("-f", formatSelector.ifBlank { "bestaudio[ext=m4a]/bestaudio/ba/b" })
         addOption("-x")
         addOption("--audio-format", audioFormat)
         addOption("--audio-quality", audioBitrate)
@@ -981,7 +981,7 @@ object MediaEngineHelper {
         addOption(
           "-f",
           formatSelector.ifBlank {
-            "bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/b[height<=480][ext=mp4]/b[height<=480]/best"
+            "bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=480]+ba/b[height<=480]/bv*+ba/b/ba"
           }
         )
         if (sortSpec.isNotBlank()) {
