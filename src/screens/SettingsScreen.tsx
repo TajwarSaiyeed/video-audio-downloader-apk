@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import * as MediaLibrary from 'expo-media-library';
 import {
   Check,
   Cpu,
@@ -348,7 +349,12 @@ export const SettingsScreen: React.FC = () => {
             </View>
             <Switch
               value={autoSaveToGallery}
-              onValueChange={setAutoSaveToGallery}
+              onValueChange={(next) => {
+                setAutoSaveToGallery(next);
+                if (next) {
+                  void MediaLibrary.requestPermissionsAsync(true).catch(() => undefined);
+                }
+              }}
               trackColor={{ false: colors.borderStrong, true: colors.accent }}
               thumbColor="#FFFFFF"
             />

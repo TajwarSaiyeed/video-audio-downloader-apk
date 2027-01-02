@@ -6,6 +6,7 @@ import YtDlpBridge, {
   type MediaInfoResult,
   type UrlAnalysis,
 } from '@modules/ytdlp-bridge';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
@@ -13,6 +14,7 @@ import type { DownloadPreset } from '@/types/media';
 import { analyzeUrlClient } from '@/utils/formatters';
 
 const OFFLINE_DIR_NAME = 'vidsave-offline';
+const STORAGE_PERM_ASKED_KEY = '@vidsave_storage_perm_asked';
 
 export function getOfflineDirectory(): Directory {
   const dir = new Directory(Paths.document, OFFLINE_DIR_NAME);
@@ -194,12 +196,37 @@ export async function cancelNativeDownload(taskId: string): Promise<boolean> {
   return YtDlpBridge.cancelDownload(taskId);
 }
 
+export async function requestStoragePermissionOnce(): Promise<boolean> {
+  const current = await MediaLibrary.getPermissionsAsync(true);
+  if (current.granted) return true;
+
+  const asked = await AsyncStorage.getItem(STORAGE_PERM_ASKED_KEY);
+  if (asked === '1') return false;
+
+  await AsyncStorage.setItem(STORAGE_PERM_ASKED_KEY, '1');
+  const res = await MediaLibrary.requestPermissionsAsync(true);
+  return res.granted;
+}
+
 export async function exportFileToGallery(filePath: string): Promise<void> {
-  const permission = await MediaLibrary.requestPermissionsAsync(true);
+  let permission = await MediaLibrary.getPermissionsAsync(true);
+  if (!permission.granted) {
+    permission = await MediaLibrary.requestPermissionsAsync(true);
+  }
   if (!permission.granted) {
     throw new Error('Storage permission is required to save media to your gallery.');
   }
-  await MediaLibrary.saveToLibraryAsync(filePath);
+  try {
+    const asset = await MediaLibrary.createAssetAsync(filePath);
+    const album = await MediaLibrary.getAlbumAsync('VidSave');
+    if (album) {
+      await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
+    } else {
+      await MediaLibrary.createAlbumAsync('VidSave', asset, false);
+    }
+  } catch {
+    await MediaLibrary.saveToLibraryAsync(filePath);
+  }
 }
 
 export async function shareOfflineFile(filePath: string, title: string): Promise<void> {
