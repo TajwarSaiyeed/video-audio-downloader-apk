@@ -124,14 +124,16 @@ async function runQueueWorker(): Promise<void> {
         });
         useDownloadsStore.getState().refreshStorageStats();
         if (useSettingsStore.getState().autoSaveToGallery && result.filePath) {
-          void exportFileToGallery(result.filePath)
+          void exportFileToGallery(result.filePath, preset.mode)
             .then(() => {
               const lang = useSettingsStore.getState().language;
               useNavigationStore
                 .getState()
                 .showToast(getMessages(lang).toasts.savedToGallery, 'success');
             })
-            .catch(() => undefined);
+            .catch((err) => {
+              console.warn('[VidSave] auto-save to gallery failed:', err);
+            });
         }
       } catch (err) {
         if (cancelledIds.has(next.id)) {

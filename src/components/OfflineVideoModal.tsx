@@ -26,7 +26,7 @@ const VideoStage: React.FC<{ record: DownloadRecord; onClose: () => void }> = ({
   const handleExport = async () => {
     if (!record.filePath) return;
     try {
-      await exportFileToGallery(record.filePath);
+      await exportFileToGallery(record.filePath, record.mode);
       showToast('Saved video to phone gallery', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Export failed', 'error');
@@ -84,7 +84,13 @@ const VideoStage: React.FC<{ record: DownloadRecord; onClose: () => void }> = ({
       </View>
 
       <View style={styles.videoWrap}>
-        <VideoView player={player} style={styles.video} contentFit="contain" nativeControls />
+        <VideoView
+          player={player}
+          style={styles.video}
+          contentFit="contain"
+          nativeControls
+          allowsPictureInPicture={false}
+        />
       </View>
     </View>
   );
