@@ -65,7 +65,7 @@ export function useItemActions() {
     async (item: DownloadRecord) => {
       if (!item.filePath) return;
       try {
-        await exportFileToGallery(item.filePath);
+        await exportFileToGallery(item.filePath, item.mode);
         showToast(t.toasts.savedToGallery, 'success');
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Could not save to gallery', 'error');

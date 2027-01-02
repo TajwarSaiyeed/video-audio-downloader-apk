@@ -8,11 +8,10 @@ import YtDlpBridge, {
 } from '@modules/ytdlp-bridge';
 import { BlurTargetView } from 'expo-blur';
 import { useFonts } from 'expo-font';
-import * as NativeSplash from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -29,6 +28,7 @@ import { APP_TABS, BottomNav } from '@/components/BottomNav';
 import { ExitConfirmDialog } from '@/components/ExitConfirmDialog';
 import { OfflineAudioBar } from '@/components/OfflineAudioBar';
 import { OfflineVideoModal } from '@/components/OfflineVideoModal';
+import { SplashOverlay } from '@/components/SplashOverlay';
 import { ToastBanner } from '@/components/ToastBanner';
 import { DownloadsScreen } from '@/screens/DownloadsScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
@@ -177,6 +177,7 @@ const AppShell: React.FC = () => {
 export default function App() {
   const settingsReady = useSettingsStore((s) => s.ready);
   const storagePermCheckedRef = useRef(false);
+  const [showSplash, setShowSplash] = useState(true);
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -218,8 +219,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded && settingsReady) {
-      void NativeSplash.hideAsync().catch(() => undefined);
+    if (fontsLoaded && settingsReady && !showSplash) {
       if (Platform.OS === 'android' && !storagePermCheckedRef.current) {
         storagePermCheckedRef.current = true;
         if (useSettingsStore.getState().autoSaveToGallery) {
@@ -227,7 +227,11 @@ export default function App() {
         }
       }
     }
-  }, [fontsLoaded, settingsReady]);
+  }, [fontsLoaded, settingsReady, showSplash]);
+
+  const handleSplashFinish = useCallback(() => {
+    setShowSplash(false);
+  }, []);
 
   if (!fontsLoaded || !settingsReady) {
     return <View style={styles.bootFallback} />;
@@ -235,7 +239,10 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <AppShell />
+      <View style={styles.root}>
+        <AppShell />
+        {showSplash && <SplashOverlay onFinish={handleSplashFinish} />}
+      </View>
     </SafeAreaProvider>
   );
 }

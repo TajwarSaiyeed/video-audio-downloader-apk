@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import * as MediaLibrary from 'expo-media-library';
 import {
   Check,
   Cpu,
@@ -19,7 +18,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { BOTTOM_BAR_CLEARANCE } from '@/components/BottomNav';
 import { interpolate, LANGUAGE_OPTIONS, useI18n } from '@/messages';
-import { cleanupPartialTempFiles, extractFriendlyError } from '@/services/ytdlp-service';
+import {
+  cleanupPartialTempFiles,
+  extractFriendlyError,
+  requestStoragePermission,
+} from '@/services/ytdlp-service';
 import { useDownloadsStore } from '@/store/use-downloads-store';
 import { useNavigationStore } from '@/store/use-navigation-store';
 import { useSettingsStore } from '@/store/use-settings-store';
@@ -352,7 +355,7 @@ export const SettingsScreen: React.FC = () => {
               onValueChange={(next) => {
                 setAutoSaveToGallery(next);
                 if (next) {
-                  void MediaLibrary.requestPermissionsAsync(true).catch(() => undefined);
+                  void requestStoragePermission().catch(() => undefined);
                 }
               }}
               trackColor={{ false: colors.borderStrong, true: colors.accent }}

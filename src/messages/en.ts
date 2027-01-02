@@ -1,6 +1,10 @@
 import type { Messages } from './types';
 
 export const en: Messages = {
+  splash: {
+    tagline: 'Offline Video & Audio Downloader',
+    engineLine: 'On-Device · yt-dlp + FFmpeg',
+  },
   nav: {
     home: 'Home',
     downloads: 'Downloads',

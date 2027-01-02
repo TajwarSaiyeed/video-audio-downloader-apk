@@ -4,6 +4,7 @@ import type {
   DownloadProgressEvent,
   EngineStatus,
   EngineUpdateResult,
+  GalleryExportResult,
   MediaInfoResult,
   SharedUrlEvent,
   UrlAnalysis,
@@ -36,6 +37,7 @@ declare class NativeYtDlpBridge extends NativeModule<YtDlpBridgeEvents> {
   fetchInfo(url: string): Promise<MediaInfoResult>;
   startDownload(options: StartDownloadOptions): Promise<CompletedDownloadResult>;
   cancelDownload(taskId: string): Promise<boolean>;
+  saveToGallery(filePath: string, mode: 'video' | 'audio'): Promise<GalleryExportResult>;
 }
 
 const nativeModule = requireOptionalNativeModule<NativeYtDlpBridge>('YtDlpBridge');

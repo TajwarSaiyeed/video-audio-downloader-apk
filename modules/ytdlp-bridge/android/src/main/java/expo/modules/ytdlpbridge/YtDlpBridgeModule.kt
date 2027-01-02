@@ -1,7 +1,13 @@
 package expo.modules.ytdlpbridge
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -10,6 +16,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -17,7 +24,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.URI
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -146,6 +154,43 @@ class YtDlpBridgeModule : Module() {
         }
       }
 
+      val isYouTube = YouTubeExtractor.isYouTubeUrl(url)
+      if (isYouTube) {
+        val direct = withContext(Dispatchers.IO) {
+          try {
+            YouTubeExtractor.extractDirectMedia(url)
+          } catch (e: Throwable) {
+            Log.w(TAG, "Direct YouTube extract failed, falling back to yt-dlp", e)
+            null
+          }
+        }
+        if (direct != null) {
+          val formatsList = direct.formats.map { fmt ->
+            mapOf(
+              "formatId" to fmt.itag.toString(),
+              "ext" to fmt.ext,
+              "height" to fmt.height,
+              "width" to fmt.width,
+              "vcodec" to fmt.vcodec,
+              "acodec" to fmt.acodec,
+              "filesize" to fmt.filesize,
+              "tbr" to fmt.tbr,
+              "formatNote" to fmt.formatNote
+            )
+          }
+          return@Coroutine mapOf(
+            "id" to direct.id,
+            "title" to direct.title,
+            "uploader" to direct.uploader,
+            "duration" to direct.durationSec,
+            "thumbnail" to direct.thumbnail,
+            "webpageUrl" to direct.canonicalUrl,
+            "extractor" to "youtube",
+            "formats" to formatsList
+          )
+        }
+      }
+
       ensureYtDlpInitialized()
       withContext(Dispatchers.IO) {
         val targetUrl = if (isFacebook) {
@@ -167,8 +212,11 @@ class YtDlpBridgeModule : Module() {
             addOption("--user-agent", FacebookExtractor.CHROME_UA)
             addOption("--add-header", "Accept-Language:en-US,en;q=0.9")
             addOption("--add-header", "Sec-Fetch-Mode:navigate")
-          } else if (isYouTubeUrl(targetUrl)) {
-            addOption("--extractor-args", "youtube:player_skip=webpage,configs;skip=hls,translated_subs")
+          } else if (YouTubeExtractor.isYouTubeUrl(targetUrl)) {
+            addOption(
+              "--extractor-args",
+              "youtube:player_client=android,ios;formats=missing_pot;skip=hls,translated_subs"
+            )
           }
         }
         val response = YoutubeDL.getInstance().execute(request)
@@ -247,7 +295,349 @@ class YtDlpBridgeModule : Module() {
           if (!targetDir.exists()) targetDir.mkdirs()
 
           val safeTitle = RustMediaCore.sanitizeFilename(titleBase, 64)
-          val uniqueStem = "${safeTitle}_${taskId.take(6)}"
+          val cleanStem = safeTitle
+            .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_', '.')
+            .take(48)
+            .ifBlank { "vidsave_media" }
+          val uniqueStem = "${cleanStem}_${taskId.take(6)}"
+
+          val isYouTube = YouTubeExtractor.isYouTubeUrl(url)
+          if (isYouTube) {
+            val directYouTube = try {
+              YouTubeExtractor.extractDirectMedia(url)
+            } catch (e: Throwable) {
+              Log.w(TAG, "Direct YouTube download extract failed, falling back to yt-dlp", e)
+              null
+            }
+
+            if (directYouTube != null) {
+              val maxHeight = HEIGHT_CAP_REGEX.find(formatSelector)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.toIntOrNull()
+                ?: 480
+
+              fun pickBestAudio(): DirectYouTubeFormat? {
+                val m4aCandidates = directYouTube.formats.filter {
+                  !it.isProgressive && it.ext == "m4a" && it.acodec.startsWith("mp4a")
+                }
+                return m4aCandidates.firstOrNull { it.itag == 140 }
+                  ?: m4aCandidates.maxByOrNull { it.tbr }
+              }
+
+              if (mode == "video") {
+                val bestAdaptive = directYouTube.formats
+                  .filter {
+                    !it.isProgressive &&
+                      it.ext == "mp4" &&
+                      it.vcodec.startsWith("avc") &&
+                      it.height in 1..maxHeight
+                  }
+                  .maxWithOrNull(compareBy<DirectYouTubeFormat> { it.height }.thenBy { it.tbr })
+                  ?: directYouTube.formats
+                    .filter {
+                      !it.isProgressive &&
+                        it.ext == "mp4" &&
+                        it.vcodec.startsWith("avc") &&
+                        it.height > 0
+                    }
+                    .minWithOrNull(compareBy<DirectYouTubeFormat> { it.height }.thenByDescending { it.tbr })
+
+                val bestProgressive = directYouTube.formats
+                  .filter { it.isProgressive && it.ext == "mp4" && it.height in 1..maxHeight }
+                  .maxWithOrNull(compareBy<DirectYouTubeFormat> { it.height }.thenBy { it.tbr })
+                  ?: directYouTube.formats
+                    .filter { it.isProgressive && it.ext == "mp4" }
+                    .minWithOrNull(compareBy<DirectYouTubeFormat> { it.height }.thenByDescending { it.tbr })
+
+                val bestAudio = pickBestAudio()
+
+                val useProgressive = bestProgressive != null &&
+                  (
+                    bestAdaptive == null ||
+                      bestAudio == null ||
+                      (bestProgressive.filesize > 0L && bestProgressive.height > bestAdaptive.height)
+                    )
+
+                if (useProgressive && bestProgressive != null) {
+                  val targetFile = File(targetDir, "$uniqueStem.mp4")
+                  val produced = YouTubeExtractor.downloadStreamToFile(
+                    streamUrl = bestProgressive.url,
+                    userAgent = directYouTube.userAgent,
+                    contentLength = bestProgressive.filesize,
+                    targetFile = targetFile,
+                    isCancelled = { cancelFlag.get() },
+                    onProgress = { downloaded, total, speedBps ->
+                      val percent = if (total > 0L) {
+                        ((downloaded * 100.0) / total).coerceIn(0.0, 100.0)
+                      } else {
+                        0.0
+                      }
+                      val etaSec = if (total > 0L && speedBps > 0.0) {
+                        ((total - downloaded).coerceAtLeast(0L) / speedBps).toLong()
+                      } else {
+                        0L
+                      }
+                      sendEvent(
+                        "onDownloadProgress",
+                        mapOf(
+                          "taskId" to taskId,
+                          "progress" to percent,
+                          "etaSeconds" to etaSec,
+                          "speed" to YouTubeExtractor.formatSpeed(speedBps),
+                          "totalSize" to YouTubeExtractor.formatMb(if (total > 0L) total else downloaded),
+                          "phase" to "downloading"
+                        )
+                      )
+                    }
+                  )
+                  return@withContext mapOf(
+                    "filePath" to "file://${produced.absolutePath}",
+                    "fileName" to produced.name,
+                    "fileSizeBytes" to produced.length(),
+                    "extension" to "mp4"
+                  )
+                } else if (bestAdaptive != null && bestAudio != null) {
+                  val vidTemp = File(targetDir, "$uniqueStem.vid.mp4")
+                  val audTemp = File(targetDir, "$uniqueStem.aud.m4a")
+                  val finalFile = File(targetDir, "$uniqueStem.mp4")
+                  try {
+                    val combinedTotal = (bestAdaptive.filesize + bestAudio.filesize).coerceAtLeast(0L)
+                    YouTubeExtractor.downloadStreamToFile(
+                      streamUrl = bestAdaptive.url,
+                      userAgent = directYouTube.userAgent,
+                      contentLength = bestAdaptive.filesize,
+                      targetFile = vidTemp,
+                      isCancelled = { cancelFlag.get() },
+                      onProgress = { downloaded, total, speedBps ->
+                        val frac = if (total > 0L) (downloaded.toDouble() / total).coerceIn(0.0, 1.0) else 0.0
+                        val etaSec = if (total > 0L && speedBps > 0.0) {
+                          ((total - downloaded).coerceAtLeast(0L) / speedBps).toLong()
+                        } else {
+                          0L
+                        }
+                        sendEvent(
+                          "onDownloadProgress",
+                          mapOf(
+                            "taskId" to taskId,
+                            "progress" to (frac * 80.0),
+                            "etaSeconds" to etaSec,
+                            "speed" to YouTubeExtractor.formatSpeed(speedBps),
+                            "totalSize" to YouTubeExtractor.formatMb(
+                              if (combinedTotal > 0L) combinedTotal else downloaded
+                            ),
+                            "phase" to "downloading"
+                          )
+                        )
+                      }
+                    )
+
+                    YouTubeExtractor.downloadStreamToFile(
+                      streamUrl = bestAudio.url,
+                      userAgent = directYouTube.userAgent,
+                      contentLength = bestAudio.filesize,
+                      targetFile = audTemp,
+                      isCancelled = { cancelFlag.get() },
+                      onProgress = { downloaded, total, speedBps ->
+                        val frac = if (total > 0L) (downloaded.toDouble() / total).coerceIn(0.0, 1.0) else 0.0
+                        val etaSec = if (total > 0L && speedBps > 0.0) {
+                          ((total - downloaded).coerceAtLeast(0L) / speedBps).toLong()
+                        } else {
+                          0L
+                        }
+                        sendEvent(
+                          "onDownloadProgress",
+                          mapOf(
+                            "taskId" to taskId,
+                            "progress" to (80.0 + frac * 15.0),
+                            "etaSeconds" to etaSec,
+                            "speed" to YouTubeExtractor.formatSpeed(speedBps),
+                            "totalSize" to YouTubeExtractor.formatMb(
+                              if (combinedTotal > 0L) combinedTotal else (vidTemp.length() + downloaded)
+                            ),
+                            "phase" to "downloading"
+                          )
+                        )
+                      }
+                    )
+
+                    if (cancelFlag.get()) {
+                      throw CancellationException("Cancelled by user")
+                    }
+
+                    sendEvent(
+                      "onDownloadProgress",
+                      mapOf(
+                        "taskId" to taskId,
+                        "progress" to 96.0,
+                        "etaSeconds" to 0L,
+                        "speed" to "",
+                        "totalSize" to YouTubeExtractor.formatMb(vidTemp.length() + audTemp.length()),
+                        "phase" to "merging"
+                      )
+                    )
+
+                    YouTubeExtractor.muxVideoAndAudio(vidTemp, audTemp, finalFile)
+
+                    sendEvent(
+                      "onDownloadProgress",
+                      mapOf(
+                        "taskId" to taskId,
+                        "progress" to 100.0,
+                        "etaSeconds" to 0L,
+                        "speed" to "",
+                        "totalSize" to YouTubeExtractor.formatMb(finalFile.length()),
+                        "phase" to "finalizing"
+                      )
+                    )
+
+                    return@withContext mapOf(
+                      "filePath" to "file://${finalFile.absolutePath}",
+                      "fileName" to finalFile.name,
+                      "fileSizeBytes" to finalFile.length(),
+                      "extension" to "mp4"
+                    )
+                  } finally {
+                    if (vidTemp.exists()) vidTemp.delete()
+                    if (audTemp.exists()) audTemp.delete()
+                  }
+                }
+              } else {
+                val bestAudio = pickBestAudio()
+                if (bestAudio != null) {
+                  if (audioFormat.equals("m4a", ignoreCase = true)) {
+                    val targetFile = File(targetDir, "$uniqueStem.m4a")
+                    val produced = YouTubeExtractor.downloadStreamToFile(
+                      streamUrl = bestAudio.url,
+                      userAgent = directYouTube.userAgent,
+                      contentLength = bestAudio.filesize,
+                      targetFile = targetFile,
+                      isCancelled = { cancelFlag.get() },
+                      onProgress = { downloaded, total, speedBps ->
+                        val percent = if (total > 0L) {
+                          ((downloaded * 100.0) / total).coerceIn(0.0, 100.0)
+                        } else {
+                          0.0
+                        }
+                        val etaSec = if (total > 0L && speedBps > 0.0) {
+                          ((total - downloaded).coerceAtLeast(0L) / speedBps).toLong()
+                        } else {
+                          0L
+                        }
+                        sendEvent(
+                          "onDownloadProgress",
+                          mapOf(
+                            "taskId" to taskId,
+                            "progress" to percent,
+                            "etaSeconds" to etaSec,
+                            "speed" to YouTubeExtractor.formatSpeed(speedBps),
+                            "totalSize" to YouTubeExtractor.formatMb(if (total > 0L) total else downloaded),
+                            "phase" to "downloading"
+                          )
+                        )
+                      }
+                    )
+                    return@withContext mapOf(
+                      "filePath" to "file://${produced.absolutePath}",
+                      "fileName" to produced.name,
+                      "fileSizeBytes" to produced.length(),
+                      "extension" to "m4a"
+                    )
+                  } else {
+                    val tempM4a = File(targetDir, "$uniqueStem.src.m4a")
+                    try {
+                      YouTubeExtractor.downloadStreamToFile(
+                        streamUrl = bestAudio.url,
+                        userAgent = directYouTube.userAgent,
+                        contentLength = bestAudio.filesize,
+                        targetFile = tempM4a,
+                        isCancelled = { cancelFlag.get() },
+                        onProgress = { downloaded, total, speedBps ->
+                          val frac = if (total > 0L) (downloaded.toDouble() / total).coerceIn(0.0, 1.0) else 0.0
+                          val etaSec = if (total > 0L && speedBps > 0.0) {
+                            ((total - downloaded).coerceAtLeast(0L) / speedBps).toLong()
+                          } else {
+                            0L
+                          }
+                          sendEvent(
+                            "onDownloadProgress",
+                            mapOf(
+                              "taskId" to taskId,
+                              "progress" to (frac * 75.0),
+                              "etaSeconds" to etaSec,
+                              "speed" to YouTubeExtractor.formatSpeed(speedBps),
+                              "totalSize" to YouTubeExtractor.formatMb(if (total > 0L) total else downloaded),
+                              "phase" to "downloading"
+                            )
+                          )
+                        }
+                      )
+
+                      if (cancelFlag.get()) {
+                        throw CancellationException("Cancelled by user")
+                      }
+
+                      sendEvent(
+                        "onDownloadProgress",
+                        mapOf(
+                          "taskId" to taskId,
+                          "progress" to 80.0,
+                          "etaSeconds" to 0L,
+                          "speed" to "",
+                          "totalSize" to YouTubeExtractor.formatMb(tempM4a.length()),
+                          "phase" to "converting"
+                        )
+                      )
+
+                      ensureYtDlpInitialized()
+                      ensureFfmpegInitialized()
+
+                      val convertRequest = YoutubeDLRequest("file://${tempM4a.absolutePath}").apply {
+                        addOption("--enable-file-urls")
+                        addOption("--no-playlist")
+                        addOption("--no-mtime")
+                        addOption("-x")
+                        addOption("--audio-format", audioFormat)
+                        addOption("--audio-quality", audioBitrate)
+                        addOption("-o", File(targetDir, "$uniqueStem.%(ext)s").absolutePath)
+                      }
+                      YoutubeDL.getInstance().execute(convertRequest, taskId)
+
+                      val convertedFile = File(targetDir, "$uniqueStem.$audioFormat")
+                        .takeIf { it.exists() && it.length() > 0L }
+                      if (convertedFile != null) {
+                        sendEvent(
+                          "onDownloadProgress",
+                          mapOf(
+                            "taskId" to taskId,
+                            "progress" to 100.0,
+                            "etaSeconds" to 0L,
+                            "speed" to "",
+                            "totalSize" to YouTubeExtractor.formatMb(convertedFile.length()),
+                            "phase" to "finalizing"
+                          )
+                        )
+                        return@withContext mapOf(
+                          "filePath" to "file://${convertedFile.absolutePath}",
+                          "fileName" to convertedFile.name,
+                          "fileSizeBytes" to convertedFile.length(),
+                          "extension" to audioFormat.lowercase(Locale.ROOT)
+                        )
+                      }
+                    } catch (e: CancellationException) {
+                      throw e
+                    } catch (e: Throwable) {
+                      Log.w(TAG, "Local audio conversion failed, falling back to yt-dlp", e)
+                    } finally {
+                      if (tempM4a.exists()) tempM4a.delete()
+                    }
+                  }
+                }
+              }
+            }
+          }
 
           val isFacebook = FacebookExtractor.isFacebookUrl(url)
           val directFacebook = if (isFacebook) {
@@ -319,6 +709,11 @@ class YtDlpBridgeModule : Module() {
               addOption("--user-agent", FacebookExtractor.CHROME_UA)
               addOption("--add-header", "Accept-Language:en-US,en;q=0.9")
               addOption("--add-header", "Sec-Fetch-Mode:navigate")
+            } else if (isYouTube) {
+              addOption(
+                "--extractor-args",
+                "youtube:player_client=android,ios;formats=missing_pot;skip=hls,translated_subs"
+              )
             }
             addOption("-o", templatePath)
 
@@ -418,6 +813,102 @@ class YtDlpBridgeModule : Module() {
         false
       }
     }
+
+    AsyncFunction("saveToGallery") Coroutine { filePath: String, mode: String ->
+      withContext(Dispatchers.IO) {
+        val rawPath = filePath.removePrefix("file://")
+        val sourceFile = File(rawPath).let { candidate ->
+          if (candidate.exists()) candidate else File(Uri.decode(rawPath))
+        }
+        require(sourceFile.exists() && sourceFile.length() > 0L) {
+          "Offline media file does not exist on device storage"
+        }
+
+        val ext = sourceFile.extension.lowercase(Locale.ROOT)
+        val isAudio = mode.equals("audio", ignoreCase = true) ||
+          ext in setOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac")
+        val mimeType = when (ext) {
+          "mp4", "m4v" -> "video/mp4"
+          "mkv" -> "video/x-matroska"
+          "webm" -> if (isAudio) "audio/webm" else "video/webm"
+          "mp3" -> "audio/mpeg"
+          "m4a", "aac" -> "audio/mp4"
+          "ogg" -> "audio/ogg"
+          "opus" -> "audio/opus"
+          "wav" -> "audio/wav"
+          else -> if (isAudio) "audio/*" else "video/mp4"
+        }
+
+        val baseDir = if (isAudio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES
+        val relativePath = "$baseDir/VidSave"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          val resolver = context.contentResolver
+          val collection = if (isAudio) {
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+          } else {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+          }
+          val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, sourceFile.name)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+            if (isAudio) {
+              put(MediaStore.Audio.Media.IS_MUSIC, 1)
+            }
+          }
+
+          val insertedUri = resolver.insert(collection, values)
+            ?: throw IllegalStateException("Could not create MediaStore entry")
+
+          try {
+            resolver.openOutputStream(insertedUri)?.use { out ->
+              FileInputStream(sourceFile).use { input ->
+                input.copyTo(out, 64 * 1024)
+              }
+            } ?: throw IllegalStateException("Could not open MediaStore output stream")
+
+            val doneValues = ContentValues().apply {
+              put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            resolver.update(insertedUri, doneValues, null, null)
+
+            mapOf(
+              "uri" to insertedUri.toString(),
+              "location" to relativePath,
+              "fileName" to sourceFile.name
+            )
+          } catch (e: Throwable) {
+            try {
+              resolver.delete(insertedUri, null, null)
+            } catch (_: Throwable) {
+            }
+            throw e
+          }
+        } else {
+          val destDir = File(Environment.getExternalStoragePublicDirectory(baseDir), "VidSave")
+          if (!destDir.exists()) destDir.mkdirs()
+          val destFile = File(destDir, sourceFile.name)
+          FileInputStream(sourceFile).use { input ->
+            FileOutputStream(destFile).use { out ->
+              input.copyTo(out, 64 * 1024)
+            }
+          }
+          MediaScannerConnection.scanFile(
+            context,
+            arrayOf(destFile.absolutePath),
+            arrayOf(mimeType),
+            null
+          )
+          mapOf(
+            "uri" to "file://${destFile.absolutePath}",
+            "location" to relativePath,
+            "fileName" to destFile.name
+          )
+        }
+      }
+    }
   }
 
   private fun captureShareIntent(intent: Intent?, emitEvent: Boolean) {
@@ -470,15 +961,6 @@ class YtDlpBridgeModule : Module() {
     }
   }
 
-  private fun isYouTubeUrl(url: String): Boolean {
-    return try {
-      val host = URI(url.trim()).host?.lowercase(Locale.ROOT) ?: return false
-      host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be" || host.endsWith(".youtu.be")
-    } catch (_: Throwable) {
-      false
-    }
-  }
-
   private fun resolveYtDlpVersion(): String {
     return try {
       YoutubeDL.getInstance().version(context)?.trim().orEmpty().ifBlank { "bundled" }
@@ -500,5 +982,6 @@ class YtDlpBridgeModule : Module() {
 
   companion object {
     private const val TAG = "YtDlpBridgeModule"
+    private val HEIGHT_CAP_REGEX = Regex("height<=(\\d+)")
   }
 }

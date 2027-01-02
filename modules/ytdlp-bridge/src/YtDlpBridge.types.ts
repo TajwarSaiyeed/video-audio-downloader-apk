@@ -74,3 +74,9 @@ export interface EngineUpdateResult {
   status: string;
   version: string;
 }
+
+export interface GalleryExportResult {
+  uri: string;
+  location: string;
+  fileName: string;
+}
