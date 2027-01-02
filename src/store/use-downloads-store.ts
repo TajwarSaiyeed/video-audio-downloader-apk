@@ -1,12 +1,14 @@
 import type { DownloadProgressEvent, EngineStatus, MediaPlatform } from '@modules/ytdlp-bridge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { getMessages } from '@/messages';
 import {
   calculateOfflineStorageBytes,
   cancelNativeDownload,
   cleanupPartialTempFiles,
   deleteLocalFile,
   executeMediaDownload,
+  exportFileToGallery,
   extractFriendlyError,
   initializeNativeEngine,
   updateNativeEngine,
@@ -14,6 +16,7 @@ import {
 } from '@/services/ytdlp-service';
 import type { DownloadPresetId, DownloadRecord } from '@/types/media';
 import { getPresetById } from '@/utils/formatters';
+import { useNavigationStore } from './use-navigation-store';
 import { useSettingsStore } from './use-settings-store';
 
 const STORAGE_KEY = '@vidsave_downloads_v1';
@@ -120,6 +123,16 @@ async function runQueueWorker(): Promise<void> {
           return { records: updated };
         });
         useDownloadsStore.getState().refreshStorageStats();
+        if (useSettingsStore.getState().autoSaveToGallery && result.filePath) {
+          void exportFileToGallery(result.filePath)
+            .then(() => {
+              const lang = useSettingsStore.getState().language;
+              useNavigationStore
+                .getState()
+                .showToast(getMessages(lang).toasts.savedToGallery, 'success');
+            })
+            .catch(() => undefined);
+        }
       } catch (err) {
         if (cancelledIds.has(next.id)) {
           cancelledIds.delete(next.id);

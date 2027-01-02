@@ -93,6 +93,8 @@ export const en: Messages = {
     offlineDefaults: 'Offline defaults',
     defaultVideoSize: 'Default video size',
     defaultAudioQuality: 'Default audio quality',
+    autoSaveGalleryTitle: 'Auto-save to gallery',
+    autoSaveGallerySub: 'Save finished downloads to phone gallery automatically',
     autoDetectTitle: 'Auto-detect copied links',
     autoDetectSub: 'Fill newly copied video links automatically on open',
     showFormatTitle: 'Show format & size sheet',
