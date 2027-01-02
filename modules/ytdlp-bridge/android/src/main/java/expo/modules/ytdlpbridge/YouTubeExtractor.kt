@@ -46,6 +46,10 @@ object YouTubeExtractor {
   private const val CHUNK_SIZE_BYTES = 2L * 1024L * 1024L
   private const val MAX_CHUNK_RETRIES = 2
 
+  private const val IOS_PRODUCER_CLIENT_VERSION = "0.147.945"
+  private const val IOS_PRODUCER_UA =
+    "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+
   private const val ANDROID_CLIENT_VERSION = "20.10.38"
   private const val ANDROID_UA =
     "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip"
@@ -104,6 +108,30 @@ object YouTubeExtractor {
   fun extractDirectMedia(rawUrl: String): DirectYouTubeMedia? {
     val videoId = extractVideoId(rawUrl) ?: return null
 
+    val iosProducerPayload = JSONObject().apply {
+      put("videoId", videoId)
+      put(
+        "context",
+        JSONObject().put(
+          "client",
+          JSONObject().apply {
+            put("clientName", "IOS_PRODUCER")
+            put("clientVersion", IOS_PRODUCER_CLIENT_VERSION)
+            put("deviceMake", "Apple")
+            put("deviceModel", "iPhone16,2")
+            put("osName", "iPhone")
+            put("osVersion", "18.3.2.22D82")
+            put("hl", "en")
+            put("gl", "US")
+            put("userAgent", IOS_PRODUCER_UA)
+          }
+        )
+      )
+    }
+
+    val iosProducerResult = fetchPlayerResponse(videoId, iosProducerPayload, IOS_PRODUCER_UA)
+    if (iosProducerResult != null) return iosProducerResult
+
     val androidPayload = JSONObject().apply {
       put("videoId", videoId)
       put(
@@ -118,6 +146,7 @@ object YouTubeExtractor {
             put("androidSdkVersion", 34)
             put("hl", "en")
             put("gl", "US")
+            put("userAgent", ANDROID_UA)
           }
         )
       )
@@ -141,6 +170,7 @@ object YouTubeExtractor {
             put("osVersion", "18.3.2.22D82")
             put("hl", "en")
             put("gl", "US")
+            put("userAgent", IOS_UA)
           }
         )
       )

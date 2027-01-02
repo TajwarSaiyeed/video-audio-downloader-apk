@@ -35,18 +35,11 @@ function withYtDlpAndroid(config) {
     app.$['android:requestLegacyExternalStorage'] = 'true';
 
     const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults);
-    mainActivity['intent-filter'] = mainActivity['intent-filter'] || [];
-
-    const hasSendFilter = mainActivity['intent-filter'].some((filter) =>
-      (filter.action || []).some((a) => a.$?.['android:name'] === 'android.intent.action.SEND')
-    );
-
-    if (!hasSendFilter) {
-      mainActivity['intent-filter'].push({
-        action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
-        category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-        data: [{ $: { 'android:mimeType': 'text/plain' } }],
-      });
+    if (Array.isArray(mainActivity['intent-filter'])) {
+      mainActivity['intent-filter'] = mainActivity['intent-filter'].filter(
+        (filter) =>
+          !(filter.action || []).some((a) => a.$?.['android:name'] === 'android.intent.action.SEND')
+      );
     }
 
     return mod;
