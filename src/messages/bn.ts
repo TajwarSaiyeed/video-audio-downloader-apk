@@ -92,6 +92,8 @@ export const bn: Messages = {
     offlineDefaults: 'অফলাইন ডিফল্ট',
     defaultVideoSize: 'ডিফল্ট ভিডিও সাইজ',
     defaultAudioQuality: 'ডিফল্ট অডিও কোয়ালিটি',
+    autoSaveGalleryTitle: 'গ্যালারিতে অটো-সেভ',
+    autoSaveGallerySub: 'ডাউনলোড শেষ হলে স্বয়ংক্রিয়ভাবে গ্যালারিতে সংরক্ষণ করুন',
     autoDetectTitle: 'কপি করা লিংক অটো-ডিটেক্ট',
     autoDetectSub: 'অ্যাপ খুললে নতুন কপি করা লিংক স্বয়ংক্রিয়ভাবে বসবে',
     showFormatTitle: 'ফরম্যাট ও সাইজ শিট দেখান',

@@ -102,6 +102,8 @@ export interface Messages {
     offlineDefaults: string;
     defaultVideoSize: string;
     defaultAudioQuality: string;
+    autoSaveGalleryTitle: string;
+    autoSaveGallerySub: string;
     autoDetectTitle: string;
     autoDetectSub: string;
     showFormatTitle: string;
