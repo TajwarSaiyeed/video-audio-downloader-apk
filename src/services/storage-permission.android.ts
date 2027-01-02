@@ -1,4 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
+
+const NOTIF_PERM_ASKED_KEY = '@vidsave_notif_perm_asked';
 
 function getStoragePermissions() {
   return Number(Platform.Version) >= 33
@@ -36,6 +39,21 @@ export async function ensureLegacyWritePermission(): Promise<boolean> {
 
   const result = await PermissionsAndroid.request(
     PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE
+  );
+  return result === PermissionsAndroid.RESULTS.GRANTED;
+}
+
+export async function requestNotificationPermissionOnce(): Promise<boolean> {
+  if (Number(Platform.Version) < 33) return true;
+  const granted = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+  if (granted) return true;
+
+  const asked = await AsyncStorage.getItem(NOTIF_PERM_ASKED_KEY);
+  if (asked === '1') return false;
+
+  await AsyncStorage.setItem(NOTIF_PERM_ASKED_KEY, '1');
+  const result = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
   );
   return result === PermissionsAndroid.RESULTS.GRANTED;
 }

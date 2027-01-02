@@ -15,3 +15,7 @@ export async function requestStoragePermission(): Promise<boolean> {
 export async function ensureLegacyWritePermission(): Promise<boolean> {
   return true;
 }
+
+export async function requestNotificationPermissionOnce(): Promise<boolean> {
+  return true;
+}

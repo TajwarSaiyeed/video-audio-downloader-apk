@@ -122,6 +122,18 @@ export const en: Messages = {
     privacyTitle: 'Free & Non-Commercial · Zero Data Collection',
     privacyBody: 'Runs 100% on-device. No analytics, no ads, no accounts.',
   },
+  update: {
+    bannerTitle: 'New VidSave update available',
+    bannerSub: '{version} is ready to download',
+    downloadCta: 'Update',
+    sectionTitle: 'App updates',
+    currentVersion: 'Current version',
+    checkUpdates: 'Check for app update',
+    checking: 'Checking for updates...',
+    upToDate: 'You are on the latest version',
+    updateFound: 'New version {version} is available',
+    checkFailed: 'Could not check for updates',
+  },
   toasts: {
     pasteFirst: 'Paste a video or audio link first',
     invalidUrl: 'Enter a valid http:// or https:// media link',

@@ -121,6 +121,18 @@ export const bn: Messages = {
     privacyTitle: 'সম্পূর্ণ ফ্রি ও অ-বাণিজ্যিক · কোনো ডাটা সংগ্রহ নেই',
     privacyBody: '১০০% আপনার ফোনেই চলে। কোনো বিজ্ঞাপন, ট্র্যাকিং বা অ্যাকাউন্ট নেই।',
   },
+  update: {
+    bannerTitle: 'VidSave-এর নতুন আপডেট পাওয়া গেছে',
+    bannerSub: '{version} ডাউনলোডের জন্য প্রস্তুত',
+    downloadCta: 'আপডেট',
+    sectionTitle: 'অ্যাপ আপডেট',
+    currentVersion: 'বর্তমান সংস্করণ',
+    checkUpdates: 'নতুন আপডেট যাচাই করুন',
+    checking: 'আপডেট যাচাই হচ্ছে...',
+    upToDate: 'আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন',
+    updateFound: 'নতুন সংস্করণ {version} পাওয়া গেছে',
+    checkFailed: 'আপডেট যাচাই করা যায়নি',
+  },
   toasts: {
     pasteFirst: 'প্রথমে একটি ভিডিও বা অডিও লিংক পেস্ট করুন',
     invalidUrl: 'সঠিক http:// বা https:// মিডিয়া লিংক দিন',

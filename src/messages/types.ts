@@ -131,6 +131,18 @@ export interface Messages {
     privacyTitle: string;
     privacyBody: string;
   };
+  update: {
+    bannerTitle: string;
+    bannerSub: string;
+    downloadCta: string;
+    sectionTitle: string;
+    currentVersion: string;
+    checkUpdates: string;
+    checking: string;
+    upToDate: string;
+    updateFound: string;
+    checkFailed: string;
+  };
   toasts: {
     pasteFirst: string;
     invalidUrl: string;

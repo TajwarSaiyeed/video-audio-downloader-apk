@@ -117,10 +117,18 @@ jobs:
         working-directory: android
         run: chmod +x ./gradlew
 
+      - name: Compute release tag metadata
+        id: release-meta
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "tag=v${VERSION}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
       - name: Build release APK
         working-directory: android
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
+          EXPO_PUBLIC_RELEASE_TAG: ${{ steps.release-meta.outputs.tag }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace --build-cache -PreactNativeArchitectures=arm64-v8a
 
       - name: Locate APK & metadata
